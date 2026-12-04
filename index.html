@@ -11068,5 +11068,21 @@ window.stPushMati=async function(){
 };
 })();
 </script>
+  <script id="alarm-hp-js">
+(function(){
+function uid(){return (typeof U!=='undefined'&&U&&U.me&&U.me.id)||''}
+window.stAlarmHP=function(i){
+ var l=[];try{l=JSON.parse(localStorage.getItem('alarm_list_'+uid())||'[]')}catch(e){}
+ var a=l[i];if(!a)return;
+ if(!/Android/i.test(navigator.userAgent))return toast('Fitur ini hanya untuk HP Android.');
+ var h=a.jam.split(':');
+ location.href='intent:#Intent;action=android.intent.action.SET_ALARM;i.android.intent.extra.alarm.HOUR='+(+h[0])+';i.android.intent.extra.alarm.MINUTES='+(+h[1])+';S.android.intent.extra.alarm.MESSAGE='+encodeURIComponent(a.label||'Alarm')+';end';
+ setTimeout(function(){toast('Jika aplikasi Jam tidak terbuka, setel manual di aplikasi Jam HP.')},1500)};
+function dekor(){var o=document.getElementById('alarm-ov');if(!o)return;
+ o.querySelectorAll('.li').forEach(function(r,i){if(r.querySelector('.hp-btn'))return;var sp=r.querySelector('span:last-child');if(!sp)return;
+  sp.insertAdjacentHTML('afterbegin','<button type="button" class="sec hp-btn" style="padding:6px 10px;font-size:12px" onclick="stAlarmHP('+i+')"><i class="fa-solid fa-clock"></i> Jam HP</button>')})}
+['alarmBuka','alarmTambah','alarmToggle','alarmHapus'].forEach(function(n){var f=window[n];if(typeof f!=='function')return;window[n]=function(){var r=f.apply(this,arguments);try{dekor()}catch(e){}return r}});
+})();
+  </script>
 </body>
 </html>
