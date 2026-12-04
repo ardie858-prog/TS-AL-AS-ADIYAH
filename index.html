@@ -11084,5 +11084,21 @@ function dekor(){var o=document.getElementById('alarm-ov');if(!o)return;
 ['alarmBuka','alarmTambah','alarmToggle','alarmHapus'].forEach(function(n){var f=window[n];if(typeof f!=='function')return;window[n]=function(){var r=f.apply(this,arguments);try{dekor()}catch(e){}return r}});
 })();
   </script>
+  <script id="push-peran-js">
+(function(){
+var last='';
+setInterval(async function(){
+ try{
+  if(typeof U==='undefined'||!U||(!U.me&&!U.alumni))return;
+  if(localStorage.getItem('st_push_on')!=='1'||!('Notification' in window)||Notification.permission!=='granted')return;
+  var reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();if(!sub)return;
+  var peran=U.alumni?'alumni':'akun',sig=sub.endpoint+'|'+peran+'|'+((U.me&&U.me.id)||'');
+  if(sig===last)return;
+  var r=await SB.rpc('push_peran',{p_endpoint:sub.endpoint,p_peran:peran});
+  if(r&&!r.error&&r.data>0)last=sig;
+ }catch(e){}
+},20000);
+})();
+  </script>
 </body>
 </html>
