@@ -7,8 +7,8 @@ self.addEventListener('push', function (e) {
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (list) {
       // Jika aplikasi sedang terbuka & terlihat, alarm/adzan ditangani aplikasi sendiri
       if (list.some(function (c) { return c.visibilityState === 'visible'; })) return;
-      return self.registration.showNotification(d.judul || 'SantriTrack', {
-        body: d.isi || '',
+      return self.registration.showNotification(d.judul || d.title || 'SantriTrack', {
+        body: body: d.isi || d.body || d.pesan || '',
         tag: d.tag || 'st',
         icon: 'icon-192.png',
         badge: 'icon-192.png',
