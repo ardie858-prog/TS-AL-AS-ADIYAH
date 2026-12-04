@@ -11100,5 +11100,40 @@ setInterval(async function(){
 },20000);
 })();
   </script>
+  <script id="ajak-push-js">
+(function(){
+var KEY='st_push_ajak',HARI=7*864e5,timer=0,tampil=0;
+function ls(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function ss(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+function target(){return typeof U!=='undefined'&&U&&(U.alumni||(U.me&&U.me.role==='wali'))}
+function ios(){return /iPhone|iPad|iPod/i.test(navigator.userAgent)}
+function terpasang(){return navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)}
+function aktif(){return ls('st_push_on')==='1'&&'Notification' in window&&Notification.permission==='granted'}
+function tunda(){return Date.now()-(+ls(KEY)||0)<HARI}
+function tutup(){var o=document.getElementById('ajak-push');if(o)o.remove();tampil=0}
+window.ajakNanti=function(){ss(KEY,String(Date.now()));tutup()};
+window.ajakAktifkan=async function(){
+ try{await stPushAktif()}catch(e){}
+ if(aktif()){tutup();return}
+ if('Notification' in window&&Notification.permission==='denied'){ss(KEY,String(Date.now()));tutup()}};
+function bangun(){
+ var butuhPasang=ios()&&!terpasang(),o=document.createElement('div');o.id='ajak-push';
+ o.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(92px + env(safe-area-inset-bottom,0px));z-index:56;background:var(--card,#fff);color:var(--tx,#0f172a);border:1px solid rgba(4,120,87,.35);border-radius:16px;padding:14px;box-shadow:0 10px 30px rgba(0,0,0,.25);font-size:14px;line-height:1.45';
+ o.innerHTML='<div style="display:flex;gap:10px;align-items:flex-start"><i class="fa-solid fa-bell" style="color:#047857;font-size:22px;margin-top:2px"></i><div style="flex:1"><b>Aktifkan notifikasi</b><div style="margin-top:2px;opacity:.85">'
+ +(butuhPasang?'Agar menerima pemberitahuan di iPhone, pasang aplikasi ini ke Layar Utama dulu (Bagikan lalu Tambah ke Layar Utama), lalu buka dari sana.':(U.alumni?'Terima pengumuman dan agenda pondok langsung di HP Anda, walau aplikasi tidak dibuka.':'Terima kabar pelanggaran, pengumuman, dan agenda anak Anda langsung di HP, walau aplikasi tidak dibuka.'))
+ +'</div><div style="margin-top:10px;display:flex;gap:8px">'+(butuhPasang?'':'<button type="button" onclick="ajakAktifkan()">Aktifkan</button>')+'<button type="button" class="sec" onclick="ajakNanti()">Nanti</button></div></div></div>';
+ document.body.appendChild(o);tampil=1}
+function cek(){
+ if(!target()){if(tampil)tutup();return}
+ if(aktif()){if(tampil)tutup();return}
+ if(tampil||tunda())return;
+ if(!ios()&&!('PushManager' in window&&'serviceWorker' in navigator&&'Notification' in window))return;
+ if('Notification' in window&&Notification.permission==='denied')return;
+ if(document.getElementById('alarm-ov')||document.getElementById('albio-ov'))return;
+ bangun()}
+setTimeout(function(){cek();timer=setInterval(cek,4000)},5000);
+var st=document.createElement('style');st.textContent='@media print{#ajak-push{display:none!important}}';document.head.appendChild(st);
+})();
+  </script>
 </body>
 </html>
