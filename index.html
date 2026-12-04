@@ -11056,5 +11056,17 @@ setInterval(function(){if(uid())sinkron(false)},60000);
 setTimeout(function(){if(uid())sinkron(true)},8000);
 })();
 </script>
+<script id="push-fix-js">
+(function(){
+function tunggu(p,ms){return Promise.race([p,new Promise(function(_,r){setTimeout(function(){r(new Error('Service worker belum siap'))},ms)})])}
+window.stPushMati=async function(){
+ try{localStorage.setItem('st_push_on','0')}catch(e){}
+ toast('Notifikasi saat aplikasi ditutup dimatikan.');
+ if(document.getElementById('alarm-ov'))alarmBuka();
+ try{var reg=await tunggu(navigator.serviceWorker.ready,6000),sub=await reg.pushManager.getSubscription();
+  if(sub){try{await SB.rpc('push_hapus',{p_endpoint:sub.endpoint})}catch(e){}await sub.unsubscribe()}}catch(e){}
+};
+})();
+</script>
 </body>
 </html>
