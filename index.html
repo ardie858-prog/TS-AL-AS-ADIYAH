@@ -199,5 +199,104 @@ window.alBioSimpan=async function(){
  catch(e){toast('Gagal menyimpan: '+(e.message||e))}};
 })();
 </script>
+<style id="fitur-v14-css">
+@keyframes stpulse{0%,100%{box-shadow:0 0 0 0 rgba(245,158,11,.8)}50%{box-shadow:0 0 0 10px rgba(245,158,11,0)}}
+.st-pulse{animation:stpulse 1s ease-in-out 4;outline:3px solid #f59e0b;outline-offset:2px}
+.st-go{cursor:pointer}
+.st-av{width:44px;height:44px;border-radius:50%;background:#e2e8f0;overflow:hidden;flex:none;display:flex;align-items:center;justify-content:center;color:#94a3b8;font-size:18px;margin-right:10px}
+.st-av img{width:100%;height:100%;object-fit:cover}
+.al-box{border:1px solid var(--bd,#e2e8f0);border-radius:14px;padding:10px;margin-top:12px}
+.al-box>h3{margin:0 0 6px}
+.al-pg{display:flex;justify-content:center;align-items:center;gap:12px;margin-top:8px}
+.al-pg button{padding:6px 14px;width:auto}
+body.night .st-av{background:#1d2b25;color:#6b8076}
+body.night .al-box{border-color:#2b3a33}
+</style>
+<script id="fitur-v14-js">
+/* ===== Notifikasi -> langsung ke isi, tombol bayar, foto santri/alumni, obrolan sesama wali ===== */
+(function(){
+function wali(){return typeof U!=='undefined'&&U&&U.me&&U.me.role==='wali'}
+/* -- 1. tujuan notifikasi -- */
+function tujuan(t){t=String(t||'').toLowerCase();
+ var m=[[/tagih|bayar|spp|lunas/,'tagihan'],[/izin/,'izin'],[/sakit|kesehatan/,'kesehatan'],[/coin|saku|top ?up/,'saku'],[/tabung/,'tabungan'],[/pesan|chat|obrolan/,'chat'],[/pengumuman|info|agenda|acara|kegiatan/,'info'],[/pelanggar|sanksi|absen|jamaah|ngaji|kembali|hp\b/,'ringkasan']];
+ for(var i=0;i<m.length;i++)if(m[i][0].test(t))return m[i][1];return ''}
+window.stGo=function(tab,bayar,nama){if(!wali()||!tab)return;
+ if(nama){var s=(U.santri||[]).find(function(x){return x.nama===nama});if(s)U.sid=s.id}
+ if(bayar)U.bayarFokus=1;U.tab=tab;draw()};
+window.stBukaLi=function(el){stGo(el.getAttribute('data-tab'),el.getAttribute('data-tab')==='tagihan',el.getAttribute('data-nama'))};
+var _n=R.notif;
+if(_n)R.notif=async function(){var h=await _n.apply(this,arguments);if(!wali())return h;
+ var t=document.createElement('template');t.innerHTML=h;
+ t.content.querySelectorAll('.li').forEach(function(li){var c=li.firstElementChild;if(!c)return;
+  var b=c.querySelector('b'),tab=tujuan(c.textContent);if(!tab||tab==='notif')return;
+  c.className+=' st-go';c.setAttribute('data-tab',tab);c.setAttribute('data-nama',b?b.textContent:'');c.setAttribute('onclick','stBukaLi(this)');
+  if(tab==='tagihan')c.insertAdjacentHTML('beforeend','<div style="margin-top:6px"><button type="button" style="padding:6px 12px;font-size:12px;width:auto" onclick="event.stopPropagation();stBukaLi(this.closest(\'[data-tab]\'))"><i class="fa-solid fa-wallet"></i> Bayar sekarang</button></div>')});
+ var d=document.createElement('div');d.appendChild(t.content);return d.innerHTML};
+/* notifikasi masuk (toast) bisa diketuk */
+var _o=window.onRealtimeNotif;
+if(typeof _o==='function')onRealtimeNotif=function(a){var r=_o.apply(this,arguments);
+ try{if(wali()&&a){var tab=tujuan((a.jenis||'')+' '+(a.pesan||'')),nm=a.santri_nama||'';
+  if(tab)setTimeout(function(){var e=typeof _toastEl!=='undefined'&&_toastEl;if(e){e.style.cursor='pointer';e.style.pointerEvents='auto';e.onclick=function(){e.remove();stGo(tab,tab==='tagihan',nm)}}},60)}}catch(x){}return r};
+/* tagihan: sorot tombol Bayar */
+var _t=R.tagihan;
+if(_t)R.tagihan=async function(){var h=await _t.apply(this,arguments);
+ if(U.bayarFokus){U.bayarFokus=0;setTimeout(function(){var b=document.querySelector('#v button[onclick^="bayar("]');
+  if(b){b.scrollIntoView({behavior:'smooth',block:'center'});b.classList.add('st-pulse')}else toast('Tidak ada tagihan yang belum dibayar.')},400)}return h};
+/* tautan dari notifikasi HP: ?buka=tagihan atau pesan dari service worker */
+function deep(tab,nama){var n=0,t=setInterval(function(){if(wali()){clearInterval(t);stGo(tab,tab==='tagihan',nama)}else if(++n>60)clearInterval(t)},500)}
+try{var q=new URLSearchParams(location.search),bk=q.get('buka');if(bk){deep(bk,q.get('santri')||'');history.replaceState(null,'',location.pathname)}}catch(e){}
+try{navigator.serviceWorker&&navigator.serviceWorker.addEventListener('message',function(e){var d=e.data;if(d&&d.type==='buka'&&d.tab)deep(d.tab,d.santri||'')})}catch(e){}
+
+/* -- 2. foto: helper -- */
+function av(u){return '<span class="st-av">'+(u?'<img loading="lazy" src="'+esc(u)+'" alt="" onerror="this.parentNode.innerHTML=\'<i class=&quot;fa-solid fa-user&quot;></i>\'">':'<i class="fa-solid fa-user"></i>')+'</span>'}
+
+/* -- 3. riwayat santri (alumni): foto + nama -- */
+var _r=R.riwayatsantri;
+if(_r)R.riwayatsantri=async function(){var h=await _r.apply(this,arguments);if(!U.me||U.me.role!=='alumni')return h;
+ var list=(U.santri||[]).filter(isAktifSantri),fm={};try{fm=await getFotos(list)}catch(e){}
+ var url=function(s){return s?fotoDariMap(fm,s.foto_path):''};
+ var t=document.createElement('template');t.innerHTML=h;
+ t.content.querySelectorAll('.li[onclick^="U.alsid="]').forEach(function(li){var id=li.getAttribute('onclick').match(/\d+/);var s=list.find(function(x){return String(x.id)===String(id&&id[0])});li.insertAdjacentHTML('afterbegin',av(url(s)));li.querySelector('b').style.flex='1'});
+ if(U.alsid){var s=list.find(function(x){return x.id==U.alsid}),h3=t.content.querySelectorAll('.card')[1]&&t.content.querySelectorAll('.card')[1].querySelector('h3');
+  if(s&&h3)h3.outerHTML='<div style="display:flex;align-items:center;gap:12px;margin-bottom:8px">'+fotoBoxHtml(url(s),90,112)+'<div style="font-size:18px;font-weight:800">'+esc(s.nama)+'</div></div>'}
+ var d=document.createElement('div');d.appendChild(t.content);return d.innerHTML};
+
+/* -- 4. direktori alumni: kotak per angkatan, 10 baris, foto -- */
+var AL={g:[],pg:{},c:{}};
+function foto(){var els=[].slice.call(document.querySelectorAll('#al-box .al-ft[data-id]:not([data-ok])'));if(!els.length)return;
+ els.forEach(function(e){e.setAttribute('data-ok','1')});
+ var ids=els.map(function(e){return e.getAttribute('data-id')}).filter(function(i){return AL.c[i]===undefined});
+ var pasang=function(){els.forEach(function(e){var u=AL.c[e.getAttribute('data-id')];if(u)e.outerHTML=av(u).replace('<span class="st-av">','<span class="st-av al-ft done">')})};
+ if(!ids.length)return pasang();
+ (async function(){var keys=ids.map(function(i){return 'profil_foto_'+i});
+  try{var r=await SB.from('konten').select('kunci,nilai').in('kunci',keys);(r.data||[]).forEach(function(x){if(x.nilai&&typeof x.nilai==='string')AL.c[String(x.kunci).slice(12)]=x.nilai})}catch(e){}
+  await Promise.all(ids.map(function(i){if(AL.c[i])return;return new Promise(function(ok){var u=PROFIL_FOTO_URL(i),im=new Image();im.onload=function(){AL.c[i]=u;ok()};im.onerror=function(){AL.c[i]='';ok()};im.src=u})}));
+  pasang()})()}
+window.alSaring=function(){var q=document.getElementById('al-cari'),a=document.getElementById('al-akt'),box=document.getElementById('al-box');if(!q||!a||!box)return;
+ if(q.value!==U.alQ||a.value!==(U.alAkt||'')){AL.pg={}}U.alQ=q.value;U.alAkt=a.value;
+ var s=q.value.trim().toLowerCase(),tot=0,h='';
+ AL.g.forEach(function(g){if(a.value&&g.a!==a.value)return;var rows=g.r.filter(function(x){return !s||x.t.indexOf(s)>=0});if(!rows.length)return;tot+=rows.length;
+  var pages=Math.ceil(rows.length/10),p=Math.min(AL.pg[g.a]||0,pages-1);AL.pg[g.a]=p;
+  h+='<div class="al-box"><h3>Angkatan '+esc(g.a)+' <span class="mu" style="font-weight:500">('+rows.length+')</span></h3>'+rows.slice(p*10,p*10+10).map(function(x){return x.h}).join('')
+   +(pages>1?'<div class="al-pg"><button type="button" class="sec" data-a="'+esc(g.a)+'" onclick="alHal(this,-1)"'+(p?'':' disabled')+'>‹</button><span class="mu">'+(p+1)+' / '+pages+'</span><button type="button" class="sec" data-a="'+esc(g.a)+'" onclick="alHal(this,1)"'+(p<pages-1?'':' disabled')+'>›</button></div>':'')+'</div>'});
+ box.innerHTML=h||'<div class="mu" style="margin-top:8px">Tidak ada alumni yang cocok.</div>';var n=document.getElementById('al-n');if(n)n.textContent=tot;foto()};
+window.alHal=function(b,d){var a=b.getAttribute('data-a');AL.pg[a]=Math.max(0,(AL.pg[a]||0)+d);var q=document.getElementById('al-cari'),s=q.value;alSaring();b.blur&&0;var bx=document.getElementById('al-box');if(bx)bx.scrollIntoView({block:'start',behavior:'smooth'})};
+var _d=R.direktorialumni;
+if(_d)R.direktorialumni=async function(){var h=await _d.apply(this,arguments),t=document.createElement('template');t.innerHTML=h;
+ var tb=t.content.querySelector('.al-tbl');if(!tb)return h;
+ var g={};tb.querySelectorAll('tbody tr').forEach(function(tr){var a=tr.getAttribute('data-a')||'Tanpa angkatan',td=tr.children,btn=td[2]?td[2].innerHTML:'',m=btn.match(/bukaChatDengan\('([^']*)'/),id=m?m[1]:(td[2]&&td[2].querySelector('.badge')?(U.me&&U.me.id):'');
+  (g[a]=g[a]||[]).push({t:tr.textContent.toLowerCase(),h:'<div class="li" style="align-items:center"><span class="al-ft st-av" data-id="'+esc(id||'')+'"><i class="fa-solid fa-user"></i></span><span style="flex:1;min-width:0">'+td[0].innerHTML+'</span>'+btn+'</div>'})});
+ AL.g=Object.keys(g).sort(function(x,y){return y.localeCompare(x,'id',{numeric:true})}).map(function(a){return {a:a,r:g[a]}});AL.pg={};
+ tb.outerHTML='<div id="al-box"></div>';var d=document.createElement('div');d.appendChild(t.content);return d.innerHTML};
+
+/* -- 5. obrolan sesama wali -- */
+var _g=window.getChatContacts;
+if(typeof _g==='function')getChatContacts=async function(){var t=await _g.apply(this,arguments);if(!wali())return t;
+ var ada=new Set(t.map(function(x){return String(x.id)})),tambah=function(a){if(a&&a.id&&String(a.id)!==String(U.me.id)&&!ada.has(String(a.id))){ada.add(String(a.id));t.push({id:a.id,nama:a.nama,role:'wali',sub:'Wali Santri'})}};
+ try{var r=await SB.from('profiles').select('id,nama,role').eq('role','wali').order('nama');(r.data||[]).forEach(tambah)}catch(e){}
+ Object.values(U.online||{}).forEach(function(a){if(a&&a.role==='wali')tambah(a)});
+ t.sort(function(a,b){var x=!!U.online[a.id];return x!==!!U.online[b.id]?(x?-1:1):String(a.nama||'').localeCompare(String(b.nama||''),'id')});return t};
+})();
+</script>
 </body>
 </html>
