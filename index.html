@@ -298,5 +298,23 @@ if(typeof _g==='function')getChatContacts=async function(){var t=await _g.apply(
  t.sort(function(a,b){var x=!!U.online[a.id];return x!==!!U.online[b.id]?(x?-1:1):String(a.nama||'').localeCompare(String(b.nama||''),'id')});return t};
 })();
 </script>
+<script id="fitur-v15-js">
+/* ===== Perbaikan VC (kandidat ICE hilang, server TURN dari database, putar otomatis) + angka badge ikon ===== */
+(function(){
+var turn=null;
+async function muatTurn(){if(turn!==null)return;turn=[];
+ try{var r=await Promise.race([SB.from('konten').select('nilai').eq('kunci','turn_ice').maybeSingle(),new Promise(function(_,j){setTimeout(j,2500)})]),v=r&&r.data&&r.data.nilai;
+  if(typeof v==='string')v=JSON.parse(v);
+  if(Array.isArray(v)&&v.length){turn=v;PC_CONFIG.iceServers=v.concat(PC_CONFIG.iceServers)}}catch(e){}}
+var _sp=setupPeerConnection;
+setupPeerConnection=async function(){await muatTurn();var keep=(CALL.pendingIce||[]).slice(),pc=await _sp.apply(this,arguments);CALL.pendingIce=keep.concat(CALL.pendingIce||[]);return pc};
+var _ar=attachRemoteStream;
+attachRemoteStream=function(){_ar.apply(this,arguments);
+ setTimeout(function(){['remVid','remAud'].forEach(function(id){var e=document.getElementById(id);if(e&&e.paused){e.muted=false;var p=e.play();
+  if(p&&p.catch)p.catch(function(){toast('Ketuk layar untuk memutar suara/gambar.');var ov=document.getElementById('call_ov');if(ov)ov.addEventListener('click',function f(){e.play().catch(function(){});ov.removeEventListener('click',f)})})}})},700)};
+var _ub=updateNotifBadge;
+updateNotifBadge=function(n){_ub.apply(this,arguments);try{var c=Math.max(0,0|n);if(navigator.setAppBadge){c?navigator.setAppBadge(c):navigator.clearAppBadge()}}catch(e){}};
+})();
+</script>
 </body>
 </html>

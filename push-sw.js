@@ -24,6 +24,11 @@ self.addEventListener('push', function (e) {
         requireInteraction: true,
         renotify: true,
         data: { url: tab ? './?buka=' + tab : './', tab: tab, santri: d.santri || '' }
+      }).then(function () {
+        // angka di ikon aplikasi = jumlah notifikasi yang belum dibuka
+        return self.registration.getNotifications().then(function (l) {
+          try { if (self.navigator && self.navigator.setAppBadge) return self.navigator.setAppBadge(l.length); } catch (_) {}
+        });
       });
     })
   );
