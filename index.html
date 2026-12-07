@@ -220,7 +220,7 @@ function wali(){return typeof U!=='undefined'&&U&&U.me&&U.me.role==='wali'}
 function tujuan(t){t=String(t||'').toLowerCase();
  var m=[[/tagih|bayar|spp|lunas/,'tagihan'],[/izin/,'izin'],[/sakit|kesehatan/,'kesehatan'],[/coin|saku|top ?up/,'saku'],[/tabung/,'tabungan'],[/pesan|chat|obrolan/,'chat'],[/pengumuman|info|agenda|acara|kegiatan/,'info'],[/pelanggar|sanksi|absen|jamaah|ngaji|kembali|hp\b/,'ringkasan']];
  for(var i=0;i<m.length;i++)if(m[i][0].test(t))return m[i][1];return ''}
-window.stGo=function(tab,bayar,nama){if(!wali()||!tab)return;
+window.stTujuan=tujuan;window.stGo=function(tab,bayar,nama){if(!wali()||!tab)return;
  if(nama){var s=(U.santri||[]).find(function(x){return x.nama===nama});if(s)U.sid=s.id}
  if(bayar)U.bayarFokus=1;U.tab=tab;draw()};
 window.stBukaLi=function(el){stGo(el.getAttribute('data-tab'),el.getAttribute('data-tab')==='tagihan',el.getAttribute('data-nama'))};
@@ -307,13 +307,89 @@ async function muatTurn(){if(turn!==null)return;turn=[];
   if(typeof v==='string')v=JSON.parse(v);
   if(Array.isArray(v)&&v.length){turn=v;PC_CONFIG.iceServers=v.concat(PC_CONFIG.iceServers)}}catch(e){}}
 var _sp=setupPeerConnection;
-setupPeerConnection=async function(){await muatTurn();var keep=(CALL.pendingIce||[]).slice(),pc=await _sp.apply(this,arguments);CALL.pendingIce=keep.concat(CALL.pendingIce||[]);return pc};
+setupPeerConnection=async function(id,mode,opt){await muatTurn();var keep=(CALL.pendingIce||[]).slice(),pc=await _sp.apply(this,arguments);CALL.pendingIce=keep.concat(CALL.pendingIce||[]);
+ if(!(opt&&opt.isCaller)){var srd=pc.setRemoteDescription.bind(pc);
+  pc.setRemoteDescription=async function(d){var r=await srd(d);
+   if(d&&d.type==='offer'){var ts=pc.getTransceivers(),mine=ts.filter(function(t){return t.mid===null&&t.sender.track}),got=ts.filter(function(t){return t.mid!==null&&!t.sender.track});
+    for(var i=0;i<mine.length;i++){var m=mine[i],g=got.find(function(x){return x.receiver.track.kind===m.receiver.track.kind});
+     if(g){got.splice(got.indexOf(g),1);await g.sender.replaceTrack(m.sender.track);try{g.direction='sendrecv'}catch(e){}try{m.stop()}catch(e){}}}
+    if(mine.length)try{await applySenderParams(pc)}catch(e){}}
+   return r}}
+ return pc};
 var _ar=attachRemoteStream;
 attachRemoteStream=function(){_ar.apply(this,arguments);
  setTimeout(function(){['remVid','remAud'].forEach(function(id){var e=document.getElementById(id);if(e&&e.paused){e.muted=false;var p=e.play();
   if(p&&p.catch)p.catch(function(){toast('Ketuk layar untuk memutar suara/gambar.');var ov=document.getElementById('call_ov');if(ov)ov.addEventListener('click',function f(){e.play().catch(function(){});ov.removeEventListener('click',f)})})}})},700)};
 var _ub=updateNotifBadge;
 updateNotifBadge=function(n){_ub.apply(this,arguments);try{var c=Math.max(0,0|n);if(navigator.setAppBadge){c?navigator.setAppBadge(c):navigator.clearAppBadge()}}catch(e){}};
+})();
+</script>
+<style id="fitur-v16-css">
+#st-pop{position:fixed;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top,0px));z-index:130;max-width:520px;margin:0 auto;background:#fff;color:#0f172a;border-radius:16px;box-shadow:0 8px 30px rgba(0,0,0,.28);padding:10px 12px;display:flex;gap:10px;align-items:center;cursor:pointer;transform:translateY(-140%);transition:transform .25s ease;border:1px solid #d1fae5}
+#st-pop.on{transform:none}
+#st-pop .pa{width:42px;height:42px;border-radius:50%;background:#059669;color:#fff;font-weight:800;font-size:18px;display:flex;align-items:center;justify-content:center;flex:none}
+#st-pop .pb{min-width:0;flex:1}
+#st-pop .pt{font-weight:800;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#st-pop .px{font-size:13px;color:#475569;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+#st-pop .pw{font-size:11px;color:#059669;font-weight:700;flex:none}
+body.night #st-pop{background:#1a2420;color:#e8f0ec;border-color:#2b3a33}
+body.night #st-pop .px{color:#a9bbb1}
+</style>
+<script id="fitur-v16-js">
+/* ===== Pop up pesan / panggilan seperti WhatsApp (di aplikasi + notifikasi sistem saat di latar belakang) ===== */
+(function(){
+var tm=null,last=null,ringT=null;
+function sys(judul,isi,tag,data,opt){try{if(!('Notification' in window)||Notification.permission!=='granted'||!navigator.serviceWorker)return;
+ var o={body:isi,tag:tag,icon:'icon-192.png',badge:'icon-192.png',vibrate:[200,100,200],renotify:true,data:data||{}};for(var k in opt)o[k]=opt[k];
+ navigator.serviceWorker.ready.then(function(r){return r.showNotification(judul,o)}).catch(function(){})}catch(e){}}
+function tutupSys(re){try{navigator.serviceWorker&&navigator.serviceWorker.ready.then(function(r){return r.getNotifications()}).then(function(l){l.forEach(function(n){if(re.test(n.tag||''))n.close()})}).catch(function(){})}catch(e){}}
+window.stPopup=function(judul,isi,aksi,ikon){var e=document.getElementById('st-pop');if(e)e.remove();clearTimeout(tm);
+ e=document.createElement('div');e.id='st-pop';e.setAttribute('role','alert');
+ e.innerHTML='<div class="pa">'+(ikon||esc(String(judul||'?').trim().charAt(0).toUpperCase()))+'</div><div class="pb"><div class="pt">'+esc(judul)+'</div><div class="px">'+esc(isi)+'</div></div><div class="pw">sekarang</div>';
+ var y0=0;e.addEventListener('touchstart',function(t){y0=t.touches[0].clientY},{passive:true});
+ e.addEventListener('touchend',function(t){if(y0-t.changedTouches[0].clientY>25)tutup()},{passive:true});
+ e.addEventListener('click',function(){tutup();try{aksi&&aksi()}catch(x){}});
+ document.body.appendChild(e);requestAnimationFrame(function(){requestAnimationFrame(function(){e.classList.add('on')})});
+ try{navigator.vibrate&&navigator.vibrate([150,80,150])}catch(x){}tm=setTimeout(tutup,6500);
+ function tutup(){clearTimeout(tm);e.classList.remove('on');setTimeout(function(){e.remove()},280)}};
+function kontak(id){return(U._chatContacts||[]).find(function(c){return String(c.id)===String(id)})||(U.online||{})[id]||null}
+function ringkas(m){if(!m)return 'Pesan baru';if(m.type==='foto')return '📷 Foto'+(m.text?': '+m.text:'');if(m.type==='vn')return '🎤 Pesan suara';return String(m.text||'Pesan baru').slice(0,120)}
+function chatData(id,nama){var k=kontak(id),role=(k&&k.role)||'';return {tab:'chat',peer:String(id),nama:nama||'',role:role,url:'./?buka=chat&peer='+encodeURIComponent(id)+'&nama='+encodeURIComponent(nama||'')+'&role='+encodeURIComponent(role)}}
+function kabarPesan(id,nama,m){var isi=ringkas(m);last.done=true;
+ if(document.hidden)sys(nama||'Pesan baru',isi,'chat-'+id,chatData(id,nama));
+ else stPopup(nama||'Pengguna',isi,function(){var k=kontak(id);bukaChatDengan(id,nama||'Pengguna',(k&&k.role)||'')})}
+/* pesan masuk */
+var _ap=appendIncomingChat;
+appendIncomingChat=function(id,m){var r=_ap.apply(this,arguments);
+ if(m&&!m.clear&&m.type!=='system'){last={id:id,m:m,done:false};var mine=last;
+  setTimeout(function(){if(mine.done)return;mine.done=true;if(document.hidden){var k=kontak(id),n=(U.chatPeer&&String(U.chatPeer.id)===String(id)&&U.chatPeer.nama)||(k&&k.nama)||'';kabarPesan(id,n,m)}},40)}
+ return r};
+var _ts=toast;
+toast=function(msg,o){var mt=typeof msg==='string'&&msg.match(/^Pesan baru dari (.*)$/);
+ if(mt&&last&&!last.done){kabarPesan(last.id,mt[1],last.m);return}return _ts.apply(this,arguments)};
+/* panggilan masuk, berakhir, tak terjawab */
+function dering(){clearInterval(ringT);var n=0;ringT=setInterval(function(){if(!PENDING_OFFER||++n>25){clearInterval(ringT);return}try{playNotifSound();navigator.vibrate&&navigator.vibrate([400,200,400])}catch(e){}},1800)}
+var _hc=handleIncomingCallSignal;
+handleIncomingCallSignal=async function(a){var ada=!!PENDING_OFFER,r=await _hc.apply(this,arguments);
+ try{if(a&&a.sig==='offer'&&!ada&&PENDING_OFFER){var nm=a.fromNama||'Pengguna',vid=(a.mode||'video')!=='audio';dering();
+   if(document.hidden)sys((vid?'Video call':'Panggilan suara')+' masuk',nm+' menelepon…','call',{tab:'',url:'./'},{requireInteraction:true,vibrate:[500,250,500,250,500,250,500]})}
+  else if(a&&a.sig==='end'){clearInterval(ringT);tutupSys(/^call$/);
+   if(ada&&!PENDING_OFFER){var n2=a.fromNama||CALL.peerName||'Pengguna';
+    if(document.hidden)sys('Panggilan tak terjawab',n2,'miss-'+a.from,chatData(a.from,n2));
+    else stPopup('Panggilan tak terjawab',n2,function(){var k=kontak(a.from);bukaChatDengan(a.from,n2,(k&&k.role)||'')},'<i class="fa-solid fa-phone-slash"></i>')}}}catch(e){}
+ return r};
+/* panggilan dijawab/ditolak -> hentikan dering, hapus notifikasi */
+['terimaPanggilan','akhiriPanggilan'].forEach(function(n){var f=window[n];if(typeof f!=='function')return;window[n]=function(){clearInterval(ringT);tutupSys(/^call$/);return f.apply(this,arguments)}});
+/* notifikasi lain (tagihan, izin, dll) saat aplikasi di latar belakang */
+var _on=window.onRealtimeNotif;
+if(typeof _on==='function')onRealtimeNotif=function(a){var r=_on.apply(this,arguments);
+ try{if(document.hidden&&a){var t=a.judul||a.jenis||'Notifikasi baru',tab=window.stTujuan?stTujuan((a.jenis||'')+' '+(a.pesan||'')):'';
+  sys((a.santri_nama?a.santri_nama+' · ':'')+t,String(a.pesan||a.body||'').slice(0,140),'notif-'+(a.id||Date.now()),{tab:tab,santri:a.santri_nama||'',url:tab?'./?buka='+tab:'./'})}}catch(e){}return r};
+/* buka chat dari ketukan notifikasi */
+function bukaPeer(d){var n=0,t=setInterval(function(){if(typeof U!=='undefined'&&U&&U.me){clearInterval(t);bukaChatDengan(d.peer,d.nama||'Pengguna',d.role||'')}else if(++n>60)clearInterval(t)},500)}
+try{var q=new URLSearchParams(location.search);if(q.get('buka')==='chat'&&q.get('peer')){bukaPeer({peer:q.get('peer'),nama:q.get('nama'),role:q.get('role')});history.replaceState(null,'',location.pathname)}}catch(e){}
+try{navigator.serviceWorker&&navigator.serviceWorker.addEventListener('message',function(e){var d=e.data;if(d&&d.type==='buka'&&d.tab==='chat'&&d.peer)bukaPeer(d)})}catch(e){}
+document.addEventListener('visibilitychange',function(){if(!document.hidden)tutupSys(/^(chat-|call$|miss-)/)});
 })();
 </script>
 </body>

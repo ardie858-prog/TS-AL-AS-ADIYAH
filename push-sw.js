@@ -40,7 +40,7 @@ self.addEventListener('notificationclick', function (e) {
       var dt = e.notification.data || {};
       for (var i = 0; i < list.length; i++) {
         if ('focus' in list[i]) {
-          if (dt.tab) list[i].postMessage({ type: 'buka', tab: dt.tab, santri: dt.santri || '' });
+          if (dt.tab) list[i].postMessage({ type: 'buka', tab: dt.tab, santri: dt.santri || '', peer: dt.peer || '', nama: dt.nama || '', role: dt.role || '' });
           return list[i].focus();
         }
       }
