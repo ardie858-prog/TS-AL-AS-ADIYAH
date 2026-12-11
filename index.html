@@ -84,6 +84,23 @@ body.lgmode .lgc.gl.gl-out{opacity:0;filter:blur(10px);transform:scale(.97) tran
 .twp-ft{text-align:center;margin-top:14px;font-size:13px}
 .twp-ft a{color:#047857;font-weight:700;text-decoration:none}
 </style>
+<style id="glass-cards">
+/* ===== Latar tetap (tidak ikut bergulir) + kartu kaca ringan ===== */
+body:not(.lgmode):not(.bgcam-on)::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background-color:var(--sheet);background-image:radial-gradient(280px 240px at 10% 16%,rgba(16,185,129,.30),transparent 70%),radial-gradient(320px 260px at 94% 42%,rgba(234,179,8,.24),transparent 70%),radial-gradient(300px 270px at 18% 84%,rgba(20,184,166,.28),transparent 70%),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Cg fill='none' stroke='%23047857' stroke-opacity='.07'%3E%3Crect x='14' y='14' width='36' height='36'/%3E%3Crect x='14' y='14' width='36' height='36' transform='rotate(45 32 32)'/%3E%3Ccircle cx='32' cy='32' r='8'/%3E%3C/g%3E%3C/svg%3E");transition:background-color 2s}
+body.night:not(.lgmode):not(.bgcam-on)::before{background-color:#08131a;background-image:radial-gradient(300px 260px at 92% 14%,rgba(245,158,11,.40),transparent 70%),radial-gradient(340px 300px at 8% 60%,rgba(56,189,248,.38),transparent 70%),radial-gradient(300px 260px at 80% 92%,rgba(16,185,129,.30),transparent 70%),linear-gradient(#050d1f,#0b1d19)}
+body:not(.lgmode):not(.bgcam-on) main{background:none!important;box-shadow:none!important}
+/* nav: tanpa latar kotak & tanpa blur/filter berat saat scroll */
+#bn::before,#bn::after{display:none!important}
+body:not(.lgmode) #bn,body.night:not(.lgmode) #bn,body.bgcam-on:not(.lgmode) #bn{background:none!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+body.night:not(.lgmode) #bn button.on{color:var(--gn-act)!important}
+.gn-blur{display:none!important}
+.gn-shape{filter:none!important}
+:root{--gn-f1:rgba(255,255,255,.92);--gn-f2:rgba(226,246,236,.82)}
+body.night{--gn-f1:rgba(30,44,38,.94);--gn-f2:rgba(16,26,22,.90)}
+/* kartu kaca: transparan + garis tepi, tanpa backdrop-filter (ringan) */
+body:not(.lgmode) .card,body:not(.lgmode) .mcard{background:linear-gradient(150deg,rgba(255,255,255,.64),rgba(255,255,255,.36))!important;border:1.5px solid rgba(255,255,255,.95)!important;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 0 0 1px rgba(4,120,87,.22),inset 0 1px 0 #fff,0 6px 14px -8px rgba(6,78,59,.38)!important}
+body.night:not(.lgmode) .card,body.night:not(.lgmode) .mcard{background:linear-gradient(150deg,rgba(255,255,255,.13),rgba(255,255,255,.05))!important;border:1.5px solid rgba(255,255,255,.30)!important;box-shadow:0 0 0 1px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.34),0 6px 14px -8px rgba(0,0,0,.7)!important}
+</style>
 </head>
 <body>
 <header><div class="hd"><div class="brand"><div class="hlogo"><img id="hlogo" alt=""></div><div><div class="bn">SantriTrack</div><div class="bs">PPP. AL-AS’ADIYAH BLEGA</div></div></div><div class="hr"><button id="instbtn" type="button" class="bellb" onclick="pasangAplikasi()" title="Instal aplikasi"><i class="fa-solid fa-download"></i></button><div class="ub" id="ubw" style="display:none"><span class="ui" id="wi">W</span><span id="who"></span></div><button id="chatbtn" class="bellb" style="display:none" onclick="U.tab='chat';draw()" title="Obrolan"><i class="fa-solid fa-comments"></i><span id="cdot" style="display:none"></span></button><button id="bell" class="bellb" style="display:none" onclick="U.tab='notif';draw()" title="Notifikasi"><i class="fa-solid fa-bell"></i><span id="bdot" style="display:none"></span></button><button id="srch" class="bellb" style="display:none" onclick="toggleMenuSearch()" title="Cari menu"><i class="fa-solid fa-magnifying-glass"></i></button><button id="lo" class="lob" style="display:none"></button></div></div></header>
