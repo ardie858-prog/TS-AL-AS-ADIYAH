@@ -933,5 +933,16 @@ sb.onclick=function(){localStorage.setItem('gl_snd',on()?'0':'1');ic();if(on())s
 D.body.appendChild(sb);
 })();
 </script>
+<style id="print-fix">
+/* Cetak: tanpa latar tetap, partikel, ikon speaker, nav, dan efek kaca */
+@media print{
+body::before,body.night::before,body:not(.lgmode):not(.bgcam-on)::before,body.night:not(.lgmode):not(.bgcam-on)::before{display:none!important;content:none!important;background:none!important}
+#fx-snd,#fx3d,#fx-amb,.fx-st,.fx-ring,.gl-fx,.gl-snd,#bn,.gn-shape,.gn-blur,.gn-puck,.gn-ind{display:none!important}
+html,body,body.night{background:#fff!important}
+body .card,body .mcard,body.night .card,body.night .mcard,body:not(.lgmode) .card,body:not(.lgmode) .mcard,body.night:not(.lgmode) .card,body.night:not(.lgmode) .mcard,body:not(.lgmode) .card.fx-lit,body:not(.lgmode) .mcard.fx-lit,body.night:not(.lgmode) .card.fx-lit,body.night:not(.lgmode) .mcard.fx-lit{background:#fff!important;border:1px solid #cbd5e1!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;color:#000}
+header .bn{-webkit-text-fill-color:currentColor!important;background:none!important;animation:none!important}
+.fx-pre{opacity:1!important;transform:none!important}
+}
+</style>
 </body>
 </html>
