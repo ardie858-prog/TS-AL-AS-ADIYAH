@@ -1061,5 +1061,89 @@ R.absenqr=async function(){
 };
 })();
 </script>
+<style id="lapcoin-css">
+.lc-t{width:100%;border-collapse:collapse;font-size:13px}
+.lc-t th,.lc-t td{padding:7px 6px;border-top:1px solid rgba(100,116,139,.25);text-align:right}
+.lc-t th:first-child,.lc-t td:first-child{text-align:left}
+.lc-t th{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:#64748b;border-top:0}
+.lc-t tfoot td{font-weight:800;border-top:2px solid #94a3b8}
+.lc-in{color:#047857;font-weight:700}.lc-out{color:#b91c1c;font-weight:700}
+.lc-sum{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.lc-sum div{padding:10px;border-radius:12px;background:rgba(148,163,184,.14)}
+.lc-sum b{display:block;font-size:17px}
+</style>
+<script id="lapcoin-js">
+/* Laporan coin: pemasukan (topup) & pengeluaran (belanja/lainnya) per hari / bulan / tahun, semua santri atau satu santri */
+(function(){
+'use strict';
+var BLN=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+TA.splice(TA.findIndex(function(a){return a[0]==='sisacoin'})+1,0,['lapcoin','Laporan coin']);
+TL.lapcoin='Laporan coin';IC.lapcoin='fa-solid fa-coins';
+MN.admin.find(function(a){return a[0]==='Keuangan'})[1].push('lapcoin');
+var nf=function(n){return Number(n||0).toLocaleString('id-ID')};
+function st(){if(!U.lc){var t=today();U.lc={m:'bulan',tgl:t,bln:t.slice(0,7),thn:+t.slice(0,4),sid:''}}return U.lc}
+var wib0=function(y,m,d){return new Date(Date.UTC(y,m-1,d)-7*36e5)};
+function rentang(L){
+  if(L.m==='hari'){var p=L.tgl.split('-').map(Number);return[wib0(p[0],p[1],p[2]),wib0(p[0],p[1],p[2]+1),fd(L.tgl)]}
+  if(L.m==='bulan'){var q=L.bln.split('-').map(Number);return[wib0(q[0],q[1],1),wib0(q[0],q[1]+1,1),BLN[q[1]-1]+' '+q[0]]}
+  return[wib0(L.thn,1,1),wib0(L.thn+1,1,1),'Tahun '+L.thn]}
+async function ambil(a,b,sid){
+  var all=[],from=0,step=1000;
+  for(;;){var q=SB.from('transaksi').select('*').gte('waktu',a.toISOString()).lt('waktu',b.toISOString()).order('waktu',{ascending:true}).range(from,from+step-1);
+    if(sid)q=q.eq('santri_id',sid);var r=await q;if(r.error)throw r.error;
+    all=all.concat(r.data||[]);if(!r.data||r.data.length<step||all.length>=50000)break;from+=step}
+  return all}
+function nama(id){var s=(U.allSantri||U.santri||[]).find(function(x){return x.id==id});return s?s.nama:'#'+id}
+var DATA=[];
+window.lcSet=function(k,v){var L=st();if(k==='thn')v=+v||L.thn;if(k==='bln'&&!v)return;if(k==='tgl'&&!v)return;L[k]=v;draw()};
+window.lcMode=function(m){st().m=m;draw()};
+window.lcCsv=function(){
+  var q=function(v){return '"'+String(v==null?'':v).replace(/"/g,'""')+'"'},rows=[['Tanggal','Jam','Santri','Jenis','Jumlah (coin)','Keterangan'].map(q).join(',')];
+  DATA.forEach(function(r){var w=jkt(new Date(r.waktu)),p=function(n){return String(n).padStart(2,'0')};
+    rows.push([w.y+'-'+p(w.m)+'-'+p(w.d),p(w.h)+':'+p(w.mi),nama(r.santri_id),r.tipe==='topup'?'Masuk':'Keluar',Number(r.jumlah)||0,r.ket||''].map(q).join(','))});
+  var b=new Blob(['\uFEFF'+rows.join('\r\n')],{type:'text/csv;charset=utf-8'}),a=document.createElement('a'),L=st();
+  a.href=URL.createObjectURL(b);a.download='laporan-coin-'+(L.m==='hari'?L.tgl:L.m==='bulan'?L.bln:L.thn)+'.csv';
+  document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500)};
+R.lapcoin=async function(){
+  if(U.me.role!=='admin')return '<div class="card">Akses khusus admin.</div>';
+  var L=st(),rg=rentang(L),rows;
+  try{rows=await ambil(rg[0],rg[1],L.sid||null)}catch(e){return '<div class="card"><h3>Laporan coin</h3><div class="mu">Gagal memuat: '+esc(e.message||e)+'</div></div>'}
+  DATA=rows;
+  var tot={i:0,o:0,n:rows.length},grp={},per={};
+  rows.forEach(function(r){
+    var j=Number(r.jumlah)||0,mk=r.tipe==='topup',w=jkt(new Date(r.waktu)),
+        k=L.m==='tahun'?w.m:w.d,g=grp[k]||(grp[k]={i:0,o:0,n:0}),p=per[r.santri_id]||(per[r.santri_id]={i:0,o:0,n:0});
+    if(mk){tot.i+=j;g.i+=j;p.i+=j}else{tot.o+=j;g.o+=j;p.o+=j}g.n++;p.n++});
+  var sb=function(m,t){return '<button type="button" class="'+(L.m===m?'':'sec')+'" style="padding:8px 14px" onclick="lcMode(\''+m+'\')">'+t+'</button>'};
+  var inp=L.m==='hari'?'<input type="date" value="'+esc(L.tgl)+'" style="width:100%" onchange="lcSet(\'tgl\',this.value)">'
+        :L.m==='bulan'?'<input type="month" value="'+esc(L.bln)+'" style="width:100%" onchange="lcSet(\'bln\',this.value)">'
+        :'<input type="number" min="2020" max="2100" value="'+L.thn+'" style="width:100%" onchange="lcSet(\'thn\',this.value)">';
+  var opt='<option value="">Semua santri</option>'+(U.allSantri||U.santri||[]).slice().sort(function(a,b){return String(a.nama).localeCompare(String(b.nama))}).map(function(s){return '<option value="'+s.id+'"'+(L.sid==s.id?' selected':'')+'>'+esc(s.nama)+'</option>'}).join('');
+  var h='<div class="card"><h3>Laporan coin</h3><div class="row">'+sb('hari','Harian')+sb('bulan','Bulanan')+sb('tahun','Tahunan')+'</div>'
+   +'<label>'+(L.m==='hari'?'Tanggal':L.m==='bulan'?'Bulan':'Tahun')+'</label>'+inp
+   +'<label>Santri</label><select style="width:100%" onchange="lcSet(\'sid\',this.value)">'+opt+'</select>'
+   +'<div class="row" style="margin-top:10px"><button type="button" class="sec" onclick="lcCsv()">Unduh CSV</button><button type="button" class="sec" onclick="window.print()">Cetak</button></div></div>';
+  h+='<div class="card"><h3>Rekap '+esc(rg[2])+(L.sid?' · '+esc(nama(L.sid)):'')+'</h3><div class="lc-sum">'
+   +'<div><span class="mu">Pemasukan</span><b class="lc-in">+'+nf(tot.i)+'</b></div><div><span class="mu">Pengeluaran</span><b class="lc-out">-'+nf(tot.o)+'</b></div>'
+   +'<div><span class="mu">Selisih</span><b style="color:'+(tot.i-tot.o>=0?'#047857':'#b91c1c')+'">'+(tot.i-tot.o>=0?'+':'-')+nf(Math.abs(tot.i-tot.o))+'</b></div><div><span class="mu">Jumlah transaksi</span><b>'+nf(tot.n)+'</b></div></div>'
+   +(tot.n>=50000?'<div class="mu" style="margin-top:6px">Ditampilkan sampai 50.000 transaksi pertama pada periode ini.</div>':'')+'</div>';
+  if(!tot.n)return h+'<div class="card"><div class="mu">Tidak ada transaksi pada periode ini.</div></div>';
+  if(L.m!=='hari'){
+    var ks=Object.keys(grp).map(Number).sort(function(a,b){return a-b});
+    h+='<div class="card"><h3>'+(L.m==='tahun'?'Per bulan':'Per tanggal')+'</h3><div style="overflow-x:auto"><table class="lc-t"><thead><tr><th>'+(L.m==='tahun'?'Bulan':'Tanggal')+'</th><th>Masuk</th><th>Keluar</th><th>Selisih</th><th>Trx</th></tr></thead><tbody>'
+     +ks.map(function(k){var g=grp[k],d=g.i-g.o;return '<tr><td>'+(L.m==='tahun'?BLN[k-1]:k+' '+BLN[+L.bln.split('-')[1]-1].slice(0,3))+'</td><td class="lc-in">'+nf(g.i)+'</td><td class="lc-out">'+nf(g.o)+'</td><td>'+(d<0?'-':'')+nf(Math.abs(d))+'</td><td>'+g.n+'</td></tr>'}).join('')
+     +'</tbody><tfoot><tr><td>Total</td><td class="lc-in">'+nf(tot.i)+'</td><td class="lc-out">'+nf(tot.o)+'</td><td>'+(tot.i-tot.o<0?'-':'')+nf(Math.abs(tot.i-tot.o))+'</td><td>'+tot.n+'</td></tr></tfoot></table></div></div>'}
+  if(!L.sid){
+    var ids=Object.keys(per).sort(function(a,b){return String(nama(a)).localeCompare(String(nama(b)))});
+    h+='<div class="card"><h3>Rekap per santri ('+ids.length+')</h3><div style="overflow-x:auto"><table class="lc-t"><thead><tr><th>Santri</th><th>Masuk</th><th>Keluar</th><th>Selisih</th><th>Trx</th></tr></thead><tbody>'
+     +ids.map(function(k){var p=per[k],d=p.i-p.o;return '<tr><td>'+esc(nama(k))+'</td><td class="lc-in">'+nf(p.i)+'</td><td class="lc-out">'+nf(p.o)+'</td><td>'+(d<0?'-':'')+nf(Math.abs(d))+'</td><td>'+p.n+'</td></tr>'}).join('')+'</tbody></table></div></div>'}
+  if(L.m==='hari'||L.sid){
+    var det=rows.slice().reverse(),lim=det.slice(0,400);
+    h+='<div class="card"><h3>Rincian transaksi ('+rows.length+')</h3>'+lim.map(function(r){var mk=r.tipe==='topup',w=jkt(new Date(r.waktu)),p=function(n){return String(n).padStart(2,'0')};
+      return '<div class="li"><span><b>'+(L.sid?'':esc(nama(r.santri_id))+' ')+'</b>'+esc(r.ket||'')+'<div class="mu">'+(L.m==='hari'?'':w.d+' '+BLN[w.m-1].slice(0,3)+' '+w.y+' · ')+p(w.h)+':'+p(w.mi)+'</div></span><b class="'+(mk?'lc-in':'lc-out')+'">'+(mk?'+':'-')+nf(r.jumlah)+'</b></div>'}).join('')
+     +(det.length>lim.length?'<div class="mu">Menampilkan 400 terbaru. Unduh CSV untuk data lengkap.</div>':'')+'</div>'}
+  return h};
+})();
+</script>
 </body>
 </html>
