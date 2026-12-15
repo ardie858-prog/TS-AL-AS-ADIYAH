@@ -50,7 +50,7 @@ button.sm{width:auto;padding:7px 10px;font-size:13px}
 <div id="login" class="hid"></div>
 <div id="app" class="hid">
 <header><img src="icon-192.png" alt=""><div class="sp"><b>SantriTrack Scanner</b><small id="who"></small></div><button id="out" type="button">Keluar</button></header>
-<nav><button id="t_absen" class="on" type="button">Absen QR</button><button id="t_kasir" type="button">Kasir QR</button></nav>
+<nav><button id="t_absen" class="on" type="button">Absen QR</button><button id="t_kasir" type="button">Kasir QR</button><button id="t_set" class="hid" type="button">Pengaturan</button></nav>
 <main id="v"></main>
 </div>
 <div id="boot" style="padding:40px;text-align:center;color:#64748b">Memuat…</div>
@@ -79,23 +79,25 @@ async function aqSesi(){const a=await kontenC(),t=await aqCfg(),i=waktuSholat(a.
 function aqAktif(a,t){const i=a.filter(a=>t>=a.mulai_m-5&&t<=a.mulai_m+(+a.akhir||45));return i.length?i.sort((a,t)=>t.mulai_m-a.mulai_m)[0]:null}
 function aqNow(){const a=jkt(new Date);return{n:a,now:60*a.h+a.mi+a.s/60,tgl:aqTgl(a)}}
 function aqCurDari(a,t){const{now:i}=aqNow();return t?a.find(a=>a.k===t)||null:aqAktif(a,i)}
-async function aqCatat(a,t){const{n:i,now:n,tgl:e}=aqNow(),s=U.santri.find(t=>t.id==a);if(!s)return{ok:!1,msg:"Kode tidak dikenal atau bukan santri aktif"};const o=n<=t.mulai_m+(+t.tepat||15)?"hadir":"telat",r=await SB.from("kehadiran").insert({santri_id:a,kegiatan:t.k,tanggal:e,status:o});if(r.error)return"23505"===r.error.code?{ok:!1,dup:!0,nama:s.nama,msg:"Sudah absen"}:aqTabelHilang(r.error)?{ok:!1,fatal:!0,msg:"Tabel kehadiran belum dipasang. Jalankan absen_qr.sql di Supabase."}:{ok:!1,msg:r.error.message};if("telat"===o&&t.jenis&&"1"===localStorage.getItem("aq_oto"))try{await SB.from("pelanggaran").insert({santri_id:a,jenis:t.jenis,ket:t.nama+" (telat, absen QR)"}),notifWaliSantri(a,{jenis:"Pelanggaran",judul:JN[t.jenis]||t.jenis,pesan:t.nama+" (telat)",santri_nama:s.nama})}catch(a){}return{ok:!0,status:o,nama:s.nama,jam:String(i.h).padStart(2,"0")+":"+String(i.mi).padStart(2,"0")}}
+async function aqCatat(a,t){const{n:i,now:n,tgl:e}=aqNow(),s=U.santri.find(t=>t.id==a);if(!s)return{ok:!1,msg:"Kode tidak dikenal atau bukan santri aktif"};const o=n<=t.mulai_m+(+t.tepat||15)?"hadir":"telat",r=await SB.from("kehadiran").insert({santri_id:a,kegiatan:t.k,tanggal:e,status:o});if(r.error)return"23505"===r.error.code?{ok:!1,dup:!0,nama:s.nama,msg:"Sudah absen"}:aqTabelHilang(r.error)?{ok:!1,fatal:!0,msg:"Tabel kehadiran belum dipasang. Jalankan absen_qr.sql di Supabase."}:{ok:!1,msg:r.error.message};if("telat"===o&&t.jenis&&"1"===localStorage.getItem("aq_oto")&&!(await aqAbdi()).has(String(a)))try{await SB.from("pelanggaran").insert({santri_id:a,jenis:t.jenis,ket:t.nama+" (telat, absen QR)"}),notifWaliSantri(a,{jenis:"Pelanggaran",judul:JN[t.jenis]||t.jenis,pesan:t.nama+" (telat)",santri_nama:s.nama})}catch(a){}return{ok:!0,status:o,nama:s.nama,jam:String(i.h).padStart(2,"0")+":"+String(i.mi).padStart(2,"0")}}
 /* ===== penyesuaian ringan untuk aplikasi scanner ===== */
 let _kc=null,_kt=0;
 async function kontenC(){
   if(!_kc||Date.now()-_kt>3e5){
-    const a={waktu:{},absen_sesi:null};
-    try{((await SB.from("konten").select("kunci,nilai").in("kunci",["absen_sesi","waktu"])).data||[]).forEach(t=>a[t.kunci]=t.nilai)}catch(e){}
+    const a={waktu:{},absen_sesi:null,absen_abdi:[]};
+    try{((await SB.from("konten").select("kunci,nilai").in("kunci",["absen_sesi","waktu","absen_abdi"])).data||[]).forEach(t=>a[t.kunci]=t.nilai)}catch(e){}
     _kc=a;_kt=Date.now();
   }
   return _kc;
 }
-let _rt=null;
+async function aqAbdi(){const a=await kontenC();return new Set((Array.isArray(a.absen_abdi)?a.absen_abdi:[]).map(String))}
+let _rtp=null;
+function rtCh(){return _rtp||(_rtp=(async()=>{const ch=SB.channel("santritrack-online",{config:{broadcast:{self:false,ack:false}}});await new Promise(r=>{let d=0;const f=()=>{if(!d){d=1;r()}};ch.subscribe(s=>{if(s==="SUBSCRIBED")f()});setTimeout(f,4000)});return ch})())}
 async function notifWaliSantri(a,t){
   try{
     const {data}=await SB.from("wali_santri").select("wali_id").eq("santri_id",a),ids=(data||[]).map(x=>x.wali_id).filter(Boolean);
     if(!ids.length)return;
-    if(!_rt){_rt=SB.channel("santritrack-online",{config:{broadcast:{self:false,ack:false}}});await new Promise(r=>{let d=0;const f=()=>{if(!d){d=1;r()}};_rt.subscribe(s=>{if(s==="SUBSCRIBED")f()});setTimeout(f,4000)})}
+    const _rt=await rtCh();
     for(const w of ids)await _rt.send({type:"broadcast",event:"app-notif",payload:{to:String(w),from:String(U.me&&U.me.id||""),fromNama:U.me&&U.me.nama||"",...t,at:(new Date).toISOString()}})
   }catch(e){}
 }
@@ -207,7 +209,9 @@ async function aqProses(a){
     if(r.ok){
       bip(true);banner(r.status==="hadir"?"ok":"telat","✔ "+r.nama,(r.status==="hadir"?"Hadir":"TELAT")+" · "+r.jam+" · "+s.nama);
       AQS.n[r.status]=(AQS.n[r.status]||0)+1;
-      logAdd(r.jam+" · "+r.nama+" · "+(r.status==="hadir"?"Hadir":"Telat"),{id:t,k:s.k,tgl:aqNow().tgl,st:r.status});
+      const abd=r.status==="telat"&&s.jenis&&localStorage.getItem("aq_oto")==="1"&&(await aqAbdi()).has(String(t));
+      if(abd)banner("telat","✔ "+r.nama,"TELAT · "+r.jam+" · "+s.nama+" · santri abdi: tidak dicatat sebagai pelanggaran");
+      logAdd(r.jam+" · "+r.nama+" · "+(r.status==="hadir"?"Hadir":"Telat")+(abd?" (abdi)":""),{id:t,k:s.k,tgl:aqNow().tgl,st:r.status});
     }else if(r.dup){bip(false);banner("dup",r.nama,"Sudah absen untuk "+s.nama)}
     else{bip(false);banner("err","Gagal",r.msg||"");if(r.fatal)scStop()}
   }finally{AQS.busy=false;drawLog()}
@@ -235,13 +239,29 @@ async function aqBelum(){
   box.innerHTML='<div class="mu">Memuat…</div>';
   const {tgl}=aqNow(),r=await SB.from("kehadiran").select("santri_id,status").eq("tanggal",tgl).eq("kegiatan",e.k);
   if(r.error){box.innerHTML='<div class="mu">'+(aqTabelHilang(r.error)?"Tabel kehadiran belum dipasang. Jalankan absen_qr.sql di Supabase.":esc(r.error.message))+"</div>";return}
-  const d=r.data||[],ada=new Set(d.map(x=>String(x.santri_id))),bl=U.santri.filter(x=>!ada.has(String(x.id))),tp=d.filter(x=>x.status==="hadir").length;
+  const d=r.data||[],ada=new Set(d.map(x=>String(x.santri_id))),abd=await aqAbdi(),bl=U.santri.filter(x=>!ada.has(String(x.id))),blp=bl.filter(x=>!abd.has(String(x.id))),tp=d.filter(x=>x.status==="hadir").length,fin=localStorage.getItem("aq_final_"+tgl+"_"+e.k)==="1";
   box.innerHTML='<div class="li"><span>Hadir tepat waktu</span><b>'+tp+'</b></div><div class="li"><span>Telat</span><b>'+(d.length-tp)+'</b></div><div class="li"><span>Belum absen</span><b>'+bl.length+'</b></div><div class="li"><span>Total santri aktif</span><b>'+U.santri.length+'</b></div>'
+   +(e.jenis&&blp.length?'<p><button type="button" class="b'+(fin?" s":"")+'" id="bpel">'+(fin?"Sudah dicatat. Catat lagi?":"Catat yang belum hadir sebagai pelanggaran")+' ('+blp.length+')</button></p>':"")
+   +(abd.size?'<div class="mu">Santri abdi dikecualikan dari pencatatan pelanggaran.</div>':"")
    +'<input id="bq" placeholder="Cari nama / NIS…" style="margin:8px 0" autocomplete="off"><div id="bl"></div>';
-  const draw=q=>{q=q.trim().toLowerCase();$("bl").innerHTML=bl.filter(x=>!q||(x.nama+" "+(x.nis||"")).toLowerCase().includes(q)).slice(0,60).map(x=>'<div class="li"><span><b>'+esc(x.nama)+'</b><div class="mu">'+esc(x.nis||"")+(x.kamar?" · "+esc(x.kamar):"")+'</div></span><button type="button" class="b sm" data-h="'+x.id+'">Hadir</button></div>').join("")||'<div class="mu">Tidak ada.</div>'};
+  const draw=q=>{q=q.trim().toLowerCase();$("bl").innerHTML=bl.filter(x=>!q||(x.nama+" "+(x.nis||"")).toLowerCase().includes(q)).slice(0,60).map(x=>'<div class="li"><span><b>'+esc(x.nama)+'</b>'+(abd.has(String(x.id))?' <span class="tag">abdi</span>':"")+'<div class="mu">'+esc(x.nis||"")+(x.kamar?" · "+esc(x.kamar):"")+'</div></span><button type="button" class="b sm" data-h="'+x.id+'">Hadir</button></div>').join("")||'<div class="mu">Tidak ada.</div>'};
   draw("");$("bq").oninput=ev=>draw(ev.target.value);
+  const bp=$("bpel");if(bp)bp.onclick=aqCatatBelum;
   $("bl").onclick=async ev=>{const b=ev.target.closest("[data-h]");if(!b)return;const s=curSesi();if(!s)return msgBox("Belum ada sesi aktif.");
     const x=await aqCatat(+b.dataset.h,s);if(x.ok||x.dup)aqBelum();else msgBox(x.msg)};
+}
+async function aqCatatBelum(){
+  const e=curSesi();if(!e||!e.jenis)return msgBox("Sesi ini tidak terhubung ke jenis pelanggaran.");
+  const {tgl}=aqNow(),n=await SB.from("kehadiran").select("santri_id").eq("tanggal",tgl).eq("kegiatan",e.k);
+  if(n.error)return msgBox(n.error.message);
+  const ada=new Set((n.data||[]).map(a=>String(a.santri_id))),abd=await aqAbdi(),s=U.santri.filter(a=>!ada.has(String(a.id))&&!abd.has(String(a.id)));
+  if(!s.length)return msgBox("Semua santri sudah absen.");
+  if(!confirm("Catat "+s.length+' santri yang belum absen sebagai pelanggaran "'+(JN[e.jenis]||e.jenis)+'" untuk '+e.nama+"? Ini juga mengirim pemberitahuan ke wali. Santri abdi dikecualikan."))return;
+  const rows=s.map(a=>({santri_id:a.id,jenis:e.jenis,ket:e.nama+" (tidak hadir, absen QR)"})),r=await SB.from("pelanggaran").insert(rows);
+  if(r.error)return msgBox(r.error.message);
+  s.forEach(a=>notifWaliSantri(a.id,{jenis:"Pelanggaran",judul:JN[e.jenis]||e.jenis,pesan:e.nama+" (tidak hadir)",santri_nama:a.nama}));
+  try{localStorage.setItem("aq_final_"+tgl+"_"+e.k,"1")}catch(x){}
+  toast(rows.length+" catatan pelanggaran tersimpan.");aqBelum();
 }
 function aqManual(){
   const n=prompt("NIS atau kode (PPPAS-…)");if(n===null)return;
@@ -278,6 +298,22 @@ setInterval(async()=>{
     else{U.aqOff=false;if(SC.on&&!U.aqMan){aqHenti();toast("Sesi absen berakhir, kamera dimatikan")}}
   }catch(e){}
 },15000);
+/* ===== PENGATURAN: pengecualian santri abdi (admin) ===== */
+async function viewSet(){
+  scStop();_kc=null;const set=await aqAbdi();
+  $("v").innerHTML='<div class="card"><h3>Pengecualian santri abdi</h3><div class="mu">Santri yang dicentang <b>tidak dicatat sebagai pelanggaran</b> meskipun telat (absen QR) atau belum hadir. Kehadirannya tetap tercatat. Berlaku juga di aplikasi utama.</div>'
+   +'<input id="abq" type="search" placeholder="Cari nama atau kamar…" autocomplete="off" style="margin-top:10px"><div id="abl" style="max-height:55vh;overflow-y:auto;margin-top:8px;border:1px solid #d9e2dc;border-radius:10px"></div>'
+   +'<p class="mu" id="abn" style="margin:8px 0"></p><button id="absv" class="b" type="button">Simpan pengecualian</button></div>';
+  const ids=new Set([...set]),cnt=()=>{$("abn").textContent=U.santri.filter(s=>ids.has(String(s.id))).length+" santri dipilih"},
+  draw=q=>{q=q.trim().toLowerCase();$("abl").innerHTML=U.santri.filter(s=>!q||(s.nama+" "+(s.kamar||"")).toLowerCase().includes(q)).slice(0,150).map(s=>'<label class="li" style="padding:8px 10px;margin:0;font-weight:400"><span style="display:flex;gap:10px;align-items:center"><input type="checkbox" style="width:auto" data-a="'+s.id+'"'+(ids.has(String(s.id))?" checked":"")+'> <span>'+esc(s.nama)+' <span class="mu">'+esc(s.kamar||"")+"</span></span></span></label>").join("")||'<div class="mu" style="padding:10px">Tidak ada.</div>'};
+  draw("");cnt();$("abq").oninput=e=>draw(e.target.value);
+  $("abl").onchange=e=>{const c=e.target.closest("[data-a]");if(!c)return;c.checked?ids.add(c.dataset.a):ids.delete(c.dataset.a);cnt()};
+  $("absv").onclick=async()=>{
+    const aktif=new Set(U.santri.map(s=>String(s.id))),keep=[...set].filter(x=>!aktif.has(x)),out=[...new Set(keep.concat([...ids].filter(x=>aktif.has(x))))].map(Number);
+    const r=await SB.from("konten").upsert({kunci:"absen_abdi",nilai:out,diubah:(new Date).toISOString()});
+    if(r.error)return msgBox(r.error.message);_kc=null;toast("Tersimpan.");
+  };
+}
 /* ===== KASIR QR ===== */
 function cariSantri(t){t=String(t||"").trim().toUpperCase().replace(/\s/g,"");const s=U.santri.find(a=>String(a.nis||"").replace(/\s/g,"")==t),id=s?s.id:+t.replace("PPPAS-","");return{s,id,t}}
 function kcInfo(){
@@ -353,14 +389,15 @@ async function init(){
     U.me=p.data;U.me.email=session.user.email||"";U.santri=(s.data||[]).filter(isAktifSantri);U.tab="absen";
     $("who").textContent=(U.me.nama||U.me.email)+" · "+U.me.role+" · "+U.santri.length+" santri";
     $("boot").classList.add("hid");$("login").classList.add("hid");$("app").classList.remove("hid");
+    $("t_set").classList.toggle("hid",U.me.role!=="admin");
     tab("absen");
   }catch(e){$("boot").classList.remove("hid");$("boot").innerHTML='Gagal memuat: '+esc(e.message||e)+'<p><button class="b" style="max-width:240px" onclick="location.reload()">Muat ulang</button></p>'}
 }
 function tab(t){
-  U.tab=t;$("t_absen").classList.toggle("on",t==="absen");$("t_kasir").classList.toggle("on",t==="kasir");
-  t==="absen"?viewAbsen():viewKasir();
+  U.tab=t;$("t_absen").classList.toggle("on",t==="absen");$("t_kasir").classList.toggle("on",t==="kasir");$("t_set").classList.toggle("on",t==="set");
+  t==="absen"?viewAbsen():t==="kasir"?viewKasir():viewSet();
 }
-$("t_absen").onclick=()=>tab("absen");$("t_kasir").onclick=()=>tab("kasir");
+$("t_absen").onclick=()=>tab("absen");$("t_kasir").onclick=()=>tab("kasir");$("t_set").onclick=()=>tab("set");
 $("out").onclick=async()=>{scStop();await SB.auth.signOut();U.me=null;showLogin()};
 init();
 </script>
