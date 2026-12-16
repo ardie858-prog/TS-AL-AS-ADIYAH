@@ -1,0 +1,20 @@
+{
+ "name": "Editor Gaya KTS",
+ "short_name": "Gaya KTS",
+ "description": "Editor 10 gaya Kartu Tanda Santri (khusus admin)",
+ "start_url": "./kartu-editor.html",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "portrait",
+ "background_color": "#064e3b",
+ "theme_color": "#064e3b",
+ "lang": "id",
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  }
+ ]
+}

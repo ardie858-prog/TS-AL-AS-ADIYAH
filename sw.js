@@ -3,8 +3,8 @@ importScripts('push-sw.js');
    Taruh file ini di folder yang sama dengan index.html (ST-v9.html).
    Yang disimpan offline: kerangka aplikasi, ikon, pustaka (CDN), font, ikon FontAwesome, logo.
    TIDAK disimpan: data santri/akun (Supabase REST/Auth/Realtime), audio murottal, cuaca. */
-const VER='st-v10-26';
-const CORE=['./','manifest.json','icon-192.png','apple-touch-icon.png','scanner.html','scanner.webmanifest'];
+const VER='st-v10-29';
+const CORE=['./','manifest.json','icon-192.png','apple-touch-icon.png','scanner.html','scanner.webmanifest','kartu-editor.html','kartu-editor.webmanifest'];
 const CDN=[
  'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js',
  'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js',
