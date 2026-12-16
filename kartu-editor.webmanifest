@@ -1,7 +1,7 @@
 {
  "name": "Editor Gaya KTS",
  "short_name": "Gaya KTS",
- "description": "Editor 10 gaya Kartu Tanda Santri (khusus admin)",
+ "description": "Editor 20 gaya Kartu Tanda Santri (khusus admin)",
  "start_url": "./kartu-editor.html",
  "scope": "./",
  "display": "standalone",
