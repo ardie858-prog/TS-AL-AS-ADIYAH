@@ -1326,5 +1326,145 @@ R.kartuedit=async function(){
   return '<div class="card"><h3>Gaya kartu santri</h3><div class="mu">Gaya aktif: <b>'+g+' · '+NAMA[g-1]+'</b>. Pilih dari 10 gaya dan atur warnanya di Editor Gaya KTS (aplikasi terpisah, membuka tab baru).</div><p><a href="kartu-editor.html" target="_blank" rel="noopener"><button type="button">Buka Editor Gaya KTS</button></a></p></div>'+h};
 })();
 </script>
+<style id="neu-skin" media="not all">
+/* ===== Neumorphism Biru 3D (gaya DompetKu 3D). Fungsi & efek aplikasi tidak diubah ===== */
+:root{--nb:#e2ebf5;--ng1:#ebf3fc;--ng2:#d5e0ec;--nsd:#b8c9dc;--nsl:#ffffff;--nbl:rgba(255,255,255,.6);--nbs:rgba(255,255,255,.35);--ntx:#1e293b;--nmu:#64748b;--npr:#2563eb;--npr1:#4b91ff;--nln:rgba(148,163,184,.35);
+ --nsh:9px 9px 18px #b8c9dc,-9px -9px 18px #ffffff;--nsh-s:5px 5px 10px #b8c9dc,-5px -5px 10px #ffffff;--nin:inset 5px 5px 10px #b8c9dc,inset -5px -5px 10px #ffffff;
+ --bg:#e2ebf5;--tx:#1e293b;--mu:#64748b;--pr:#2563eb;--prt:#fff;--bd:rgba(255,255,255,.6);--card:#e2ebf5;--sheet:transparent;--navbg:#e2ebf5;--navtx:#64748b;--hd1:#e2ebf5;--hd2:#e2ebf5;
+ --gn-act:#2563eb;--gn-ink:#64748b;--gn-f1:#ebf3fc;--gn-f2:#d5e0ec;--gn-line:rgba(255,255,255,.7);--gn-sh:rgba(184,201,220,.9);--hc:#2563eb}
+body.night{--nb:#162032;--ng1:#1c283e;--ng2:#111927;--nsd:#0b101b;--nsl:#22314d;--nbl:rgba(255,255,255,.08);--nbs:rgba(255,255,255,.04);--ntx:#f1f5f9;--nmu:#94a3b8;--npr:#3b82f6;--npr1:#60a5fa;--nln:rgba(148,163,184,.2);
+ --nsh:9px 9px 18px #0b101b,-9px -9px 18px #22314d;--nsh-s:5px 5px 10px #0b101b,-5px -5px 10px #22314d;--nin:inset 5px 5px 10px #0b101b,inset -5px -5px 10px #22314d;
+ --bg:#162032;--tx:#f1f5f9;--mu:#94a3b8;--bd:rgba(255,255,255,.08);--card:#162032;--navbg:#162032;--navtx:#94a3b8;--gn-act:#60a5fa;--gn-ink:#94a3b8;--gn-f1:#1c283e;--gn-f2:#111927;--gn-line:rgba(255,255,255,.08);--gn-sh:rgba(0,0,0,.6);--hc:#60a5fa}
+html,body,body.night{background:var(--nb)!important;color:var(--ntx)}
+body:not(.lgmode):not(.bgcam-on)::before,body.night:not(.lgmode):not(.bgcam-on)::before{background:linear-gradient(160deg,var(--ng1),var(--nb) 48%,var(--ng2))!important;transition:none}
+body:not(.lgmode):not(.bgcam-on) main{background:none!important}
+/* header */
+html body header{background:var(--nb)!important;color:var(--ntx)!important;border-bottom:1px solid var(--nbl)!important;box-shadow:0 8px 18px -8px var(--nsd)!important}
+html body header::before,html body header::after{display:none!important}
+html body header .bn{background:linear-gradient(90deg,var(--ntx) 0 47%,var(--npr) 53%)!important;-webkit-background-clip:text!important;background-clip:text!important;-webkit-text-fill-color:transparent!important;color:transparent!important;animation:none!important}
+html body header .bs{color:var(--nmu)!important}
+html body header .bellb,html body header .ub{background:linear-gradient(145deg,var(--ng1),var(--ng2))!important;color:var(--npr)!important;border:1px solid var(--nbl)!important;box-shadow:var(--nsh-s)!important;border-radius:99px}
+html body header .bellb:active,html body header .ub:active{box-shadow:var(--nin)!important}
+html body header .ub .ui{background:linear-gradient(145deg,var(--npr1),var(--npr))!important;color:#fff!important}
+html body header .hlogo{border-color:var(--nbl)!important;box-shadow:var(--nsh-s)!important}
+/* kartu timbul */
+html body:not(.lgmode) .card:not(.zz1):not(.zz2),html body:not(.lgmode) .mcard:not(.zz1):not(.zz2),html body.night:not(.lgmode) .card:not(.zz1):not(.zz2),html body.night:not(.lgmode) .mcard:not(.zz1):not(.zz2){background:var(--nb)!important;background-image:none!important;border:1px solid var(--nbl)!important;border-radius:22px!important;box-shadow:var(--nsh)!important;color:var(--ntx);-webkit-backdrop-filter:none;backdrop-filter:none}
+html body:not(.lgmode) .card.fx-lit:not(.zz1):not(.zz2),html body:not(.lgmode) .mcard.fx-lit:not(.zz1):not(.zz2){background:radial-gradient(150px circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.85),rgba(255,255,255,0) 70%),var(--nb)!important}
+html body.night:not(.lgmode) .card.fx-lit:not(.zz1):not(.zz2),html body.night:not(.lgmode) .mcard.fx-lit:not(.zz1):not(.zz2){background:radial-gradient(150px circle at var(--mx,50%) var(--my,50%),rgba(96,165,250,.22),rgba(96,165,250,0) 70%),var(--nb)!important}
+html body .mhd{color:var(--ntx)!important;border-bottom:1px solid var(--nln)!important;border-image:none!important}
+html body h3,html body h4,html body label{color:var(--ntx)}
+html body .mu{color:var(--nmu)!important}
+/* ikon menu */
+html body .mi{background:linear-gradient(145deg,var(--ng1),var(--ng2))!important;border:1px solid var(--nbl)!important;box-shadow:var(--nsh-s)!important;color:var(--npr)!important}
+html body .mi i,html body .mi svg{color:var(--npr)!important;filter:none!important}
+html body .mt:active .mi{transform:translateY(2px) scale(.96)!important;box-shadow:var(--nin)!important}
+html body .mt:hover .mi{filter:none}
+html body .mt{color:var(--ntx)!important}
+/* tombol (prioritas rendah) lalu pengecualian (prioritas tinggi) */
+html body button{background:linear-gradient(145deg,var(--npr1),var(--npr))!important;color:#fff!important;border:none!important;border-radius:14px;box-shadow:var(--nsh-s),inset 2px 2px 4px rgba(255,255,255,.4)!important}
+html body button:active{box-shadow:inset 4px 4px 8px rgba(23,62,143,.7),inset -4px -4px 8px rgba(99,164,255,.6)!important}
+html body button.sec,html body button.s{background:linear-gradient(145deg,var(--ng1),var(--ng2))!important;color:var(--ntx)!important;border:1px solid var(--nbl)!important;box-shadow:var(--nsh-s)!important}
+html body button.sec:active{box-shadow:var(--nin)!important}
+html body .mt,html body .mt:hover,html body .mt:active,html body #bn button,html body #bn button:hover,html body #bn button:active,html body #bn button.on,html body .bellb,html body .senter{background:none!important;box-shadow:none!important;border:0!important;border-radius:0}
+html body .bellb{background:linear-gradient(145deg,var(--ng1),var(--ng2))!important;box-shadow:var(--nsh-s)!important;border:1px solid var(--nbl)!important;border-radius:99px;color:var(--npr)!important}
+html body #fx-snd{background:linear-gradient(145deg,var(--ng1),var(--ng2))!important;border:1px solid var(--nbl)!important;box-shadow:var(--nsh-s)!important;color:var(--npr)!important;border-radius:50%}
+/* input cekung */
+html body input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),html body select,html body textarea{background:var(--nb)!important;color:var(--ntx)!important;border:1px solid var(--nbs)!important;border-radius:14px;box-shadow:var(--nin)!important}
+html body input::placeholder,html body textarea::placeholder{color:var(--nmu)}
+/* bar & bola navigasi */
+html body #bn button{color:var(--nmu)!important}
+html body #bn button.on{color:var(--npr)!important}
+html body #bn button i{color:inherit!important}
+.gn-shape path{stroke:var(--nbl)!important}
+.gn-shape{filter:drop-shadow(7px 7px 9px var(--nsd)) drop-shadow(-6px -6px 9px var(--nsl))!important}
+.gn-puck{background:linear-gradient(145deg,var(--npr1),var(--npr))!important;border:none!important;box-shadow:6px 6px 12px var(--nsd),-4px -4px 10px var(--nsl),inset 2px 2px 4px rgba(255,255,255,.45)!important;color:#fff!important}
+.gn-puck::after{border-color:rgba(59,130,246,.5)!important}
+.gn-ind{background:var(--nsd)!important}
+html body:not(.lgmode) #hero{border-radius:0 0 30px 30px;overflow:hidden;box-shadow:0 12px 22px -8px var(--nsd)}
+/* ---- sisa warna hijau/emas -> biru; kotak berwarna jadi cekung ---- */
+html body [style*="color:#047857"],html body [style*="color: #047857"],html body [style*="color:#059669"],html body [style*="color:#065f46"],html body [style*="color:#6ee7b7"]{color:var(--npr)!important}
+html body [style*="color:#0f172a"]{color:var(--ntx)!important}
+html body [style*="border:1px solid #047857"],html body [style*="border:2px solid #047857"]{border-color:var(--npr)!important}
+html body [style*="border:1px solid #e2e8f0"]{border-color:var(--nln)!important}
+html body [style*="background:#f8fafc"],html body [style*="background:#f1f5f9"],html body [style*="background:#ecfdf5"],html body [style*="background:#e2e8f0"],html body [style*="background-color:#e5e7eb"]{background:var(--nb)!important;box-shadow:var(--nin)!important;border-radius:14px}
+html body [style*="linear-gradient(135deg,#064e3b,#047857)"]{background:linear-gradient(135deg,var(--npr1),var(--npr))!important}
+html body #jam,html body #jam2{color:var(--npr)!important}
+html body .badge{background:var(--nb)!important;box-shadow:var(--nin)!important;border:0!important}
+html body .badge.b1{color:#b45309!important}html body.night .badge.b1{color:#fbbf24!important}
+html body #qt{background:rgba(20,40,90,.45)!important;border:1px solid rgba(255,255,255,.35)!important}
+html body #qt .qs{color:#bfdbfe!important}
+html body label.ck{display:block!important}
+html body label.ck input{margin-right:8px;vertical-align:middle}
+html body.night select,html body.night input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),html body.night textarea{background:var(--nb)!important;color:var(--ntx)!important}
+/* modal, pencarian */
+html body .mdl-box,html body .srch-box,html body .srch-ov .card{background:var(--nb)!important;color:var(--ntx)!important;border:1px solid var(--nbl)!important;box-shadow:var(--nsh)!important;border-radius:22px!important}
+/* login */
+html body.lgmode .lgc{background:var(--nb)!important;background-image:none!important;border:1px solid var(--nbl)!important;border-radius:28px!important;box-shadow:var(--nsh)!important}
+html body.lgmode .lghead h1{background:linear-gradient(90deg,var(--ntx) 0 50%,var(--npr) 56%)!important;-webkit-background-clip:text!important;background-clip:text!important;-webkit-text-fill-color:transparent!important}
+html body.lgmode .lghead p,html body.lgmode .lgck,html body.lgmode .lgreg{color:var(--nmu)!important}
+html body.lgmode .lgf label,html body.lgmode .lgrow label{color:var(--ntx)!important}
+html body.lgmode .lgrow a,html body.lgmode .lgreg a{color:var(--npr)!important}
+html body.lgmode .pill{background:var(--nb)!important;color:var(--npr)!important;box-shadow:var(--nin)!important;border:0!important}
+html body.lgmode .lgtabs{background:var(--nb)!important;box-shadow:var(--nin)!important;border:0!important}
+html body.lgmode .lgtabs button{background:none!important;box-shadow:none!important;color:var(--nmu)!important}
+html body.lgmode .lgtabs button.on{background:linear-gradient(145deg,var(--ng1),var(--ng2))!important;box-shadow:var(--nsh-s)!important;color:var(--npr)!important}
+html body.lgmode .lgbtn{background:linear-gradient(145deg,var(--npr1),var(--npr))!important;color:#fff!important}
+html body.lgmode .lgreg{border-top-color:var(--nln)!important}
+html body .gl-snd{background:linear-gradient(145deg,var(--ng1),var(--ng2))!important;color:var(--npr)!important;border:1px solid var(--nbl)!important;box-shadow:var(--nsh-s)!important}
+html body .mdl-box h4{color:var(--ntx)!important}
+html body div[style*="position:fixed"][style*="#064e3b"]{background:linear-gradient(145deg,var(--npr1),var(--npr))!important;box-shadow:var(--nsh)!important}
+</style>
+<script id="skin-otomatis-js">
+/* Tampilan: Hijau / Biru / Otomatis (berganti tiap N menit). Pilihan disimpan per perangkat. */
+(function(){
+'use strict';
+var DEF_MODE='otomatis',DEF_MENIT=2;            /* bawaan untuk perangkat yang belum memilih */
+var S=document.getElementById('neu-skin');if(!S)return;
+var KM='st_skin_mode',KN='st_skin_now',KT='st_skin_t',KI='st_skin_min',H=document.documentElement;
+function g(k,d){try{var v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}}
+function s(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+function mode(){var m=g(KM,DEF_MODE);return m==='hijau'||m==='biru'||m==='otomatis'?m:DEF_MODE}
+function menit(){var n=+g(KI,DEF_MENIT);return n>=1&&n<=60?n:DEF_MENIT}
+function now(){return g(KN,'hijau')==='biru'?'biru':'hijau'}
+function pasang(k,anim){
+  if(anim&&!document.body.classList.contains('hemat')){H.classList.add('skin-sw');setTimeout(function(){H.classList.remove('skin-sw')},800)}
+  S.media=k==='biru'?'all':'not all';H.setAttribute('data-skin',k);s(KN,k);
+  setTimeout(function(){try{window.dispatchEvent(new Event('resize'))}catch(e){}},60);
+}
+function mengetik(){var a=document.activeElement;return !!a&&(/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)||a.isContentEditable)}
+function tick(){
+  if(mode()!=='otomatis'||document.hidden)return;
+  if(Date.now()-(+g(KT,0))<menit()*60000)return;
+  if(mengetik())return;                          /* tunda sampai selesai mengetik */
+  s(KT,Date.now());pasang(now()==='biru'?'hijau':'biru',true);
+}
+function terapkan(){
+  var m=mode();
+  if(m==='otomatis'){if(!+g(KT,0))s(KT,Date.now());pasang(now(),false)}else pasang(m,false);
+}
+window.stSkin=function(m){s(KM,m);if(m==='otomatis')s(KT,Date.now());terapkan();kartu()};
+window.stSkinMenit=function(n){s(KI,n);s(KT,Date.now());kartu()};
+window.stSkinGanti=function(){s(KM,now()==='biru'?'hijau':'biru');terapkan();kartu()};
+function tb(label,aktif,js){return '<button type="button" class="'+(aktif?'':'sec')+'" style="padding:8px 14px;font-size:13px" onclick="'+js+'">'+label+'</button>'}
+function isi(){
+  var m=mode(),n=menit();
+  return '<h3><i class="fa-solid fa-palette"></i> Tampilan aplikasi</h3>'
+   +'<div class="mu">Pilih tema tetap, atau biarkan berganti sendiri. Pilihan ini hanya berlaku di perangkat ini.</div>'
+   +'<label>Tema</label><div style="display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px">'
+   +tb('Hijau',m==='hijau',"stSkin('hijau')")+tb('Biru',m==='biru',"stSkin('biru')")+tb('Otomatis',m==='otomatis',"stSkin('otomatis')")+'</div>'
+   +(m==='otomatis'?'<label>Ganti otomatis setiap</label><div style="display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px">'
+     +[1,2,5,10,30].map(function(x){return tb(x+' menit',n===x,'stSkinMenit('+x+')')}).join('')+'</div>':'')
+   +'<div class="mu">Sedang tampil: <b>'+(now()==='biru'?'Biru':'Hijau')+'</b>'+(m==='otomatis'?' · berganti tiap '+n+' menit':'')+'</div>';
+}
+function kartu(){var e=document.getElementById('skin-card');if(e)e.innerHTML=isi()}
+setInterval(function(){tick();var e=document.getElementById('skin-card');if(e&&!document.hidden)kartu()},5000);
+document.addEventListener('visibilitychange',function(){if(!document.hidden)tick()});
+if(typeof R!=='undefined'&&R.akun){var _a=R.akun;R.akun=async function(){var h=await _a.apply(this,arguments);return h+'<div class="card" id="skin-card">'+isi()+'</div>'}}
+var st=document.createElement('style');st.id='skin-sw-css';
+st.textContent=':root.skin-sw *,:root.skin-sw *::before,:root.skin-sw *::after{transition:background-color .6s ease,color .6s ease,border-color .6s ease,box-shadow .6s ease,fill .6s ease!important}';
+document.head.appendChild(st);
+terapkan();
+})();
+</script>
 </body>
 </html>
