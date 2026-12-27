@@ -3,7 +3,7 @@
   "short_name": "SantriTrack",
   "description": "Aplikasi pondok: absensi, coin, tabungan, izin, dan riwayat santri.",
   "start_url": "./index.html",
-  "scope": "./",
+  "scope": "./index.html",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#f4f7f5",
