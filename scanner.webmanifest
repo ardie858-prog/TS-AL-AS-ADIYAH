@@ -1,20 +1,29 @@
 {
- "name": "SantriTrack Scanner",
- "short_name": "Scanner",
- "description": "Pemindai QR khusus admin/pengurus: Absen QR dan Kasir QR",
- "start_url": "./scanner.html",
- "scope": "./",
- "display": "standalone",
- "orientation": "portrait",
- "background_color": "#064e3b",
- "theme_color": "#064e3b",
- "lang": "id",
- "icons": [
-  {
-   "src": "icon-300.png",
-   "sizes": "300x300",
-   "type": "image/png",
-   "purpose": "any"
-  }
- ]
+  "id": "santritrack-scanner",
+  "name": "SantriTrack Scanner",
+  "short_name": "Scanner",
+  "description": "Pemindai QR absen dan kasir SantriTrack",
+  "start_url": "scanner.html",
+  "scope": "./scanner.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#064e3b",
+  "theme_color": "#064e3b",
+  "icons": [
+    {
+      "src": "icon-300.png",
+      "sizes": "800x800",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "display_override": [
+    "standalone"
+  ]
 }
