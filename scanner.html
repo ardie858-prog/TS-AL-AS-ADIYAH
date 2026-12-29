@@ -131,12 +131,31 @@ body.tk-cetak::before{display:none!important}
 body.tk-cetak #tk-print{display:block!important;font-size:12px;color:#000}
 #tk-print .tk-sum,#tk-print .tk-li{break-inside:avoid}
 }
+/* ---- tampilan akun toko ---- */
+header.toko #hMenu{order:3;margin:0 0 0 10px}
+#hdl{flex:none;width:40px;height:40px;border-radius:10px;overflow:hidden;background:rgba(255,255,255,.15);margin-right:10px;display:flex;align-items:center;justify-content:center}
+#hdl img,.tkl img{width:100%;height:100%;object-fit:cover}#hdl svg{width:24px;height:24px}
+#tks{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;width:150px;height:150px;margin:4px auto 12px;border:0;border-radius:18px;background:#047857;color:#fff;font-weight:700}
+#tks svg{width:92px;height:92px}
+#tkr{position:relative;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;margin-top:8px}
+.tkb{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 2px;border-top:1px solid #e2e8f0}.tkb>div{min-width:0}
+.tkb small{display:block;color:#64748b;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tkb.x{opacity:.5;text-decoration:line-through}
+#tkd{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,0);transition:background .25s}
+#tkd aside{position:absolute;top:0;bottom:0;right:0;width:82%;max-width:320px;overflow:auto;background:#fff;padding:16px;padding-top:calc(16px + env(safe-area-inset-top,0px));transform:translateX(100%);transition:transform .25s}
+#tkd.on{background:rgba(0,0,0,.55)}#tkd.on aside{transform:none}
+.tkp{text-align:center;margin-bottom:12px}.tkp small{display:block;color:#64748b;font-size:12.5px;word-wrap:break-word}.tkp>b{display:block;font-size:18px}
+.tkl{width:84px;height:84px;margin:0 auto 8px;border-radius:18px;overflow:hidden;background:#ecfdf5;color:#047857;display:flex;align-items:center;justify-content:center}.tkl svg{width:48px;height:48px}
+.tk-logo{width:40px;height:40px;border-radius:10px;object-fit:cover;display:flex;align-items:center;justify-content:center;background:#ecfdf5;flex:none}
+.tkc{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.tkc button{border:1px solid #cbd5e1;border-radius:10px;background:#f8fafc;padding:8px 12px;font-weight:700;color:#0f172a}.tkc button small{display:block;font-weight:400;font-size:11px}.tkc button.on{background:#047857;border-color:#047857;color:#fff}
+.tkfoto{display:block;width:120px;height:150px;object-fit:cover;border-radius:10px;margin:0 auto 8px;background:#475569}
+.tkb>div{flex:1}
 </style>
 <script id="toko-inti">
 /* Toko mitra: rekap (admin & toko), akun toko, edit, dan notifikasi admin */
 window.TokoUI=(function(){
 'use strict';
 var D=document,O,EL,ST={tab:'rekap',m:'hari',tgl:'',toko:''},ROWS=[],AKUN=[],urut=0;
+var TAG=[];
 var BLN=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
 var esc=function(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
 var nf=function(n){return Number(n||0).toLocaleString('id-ID')};
@@ -188,8 +207,14 @@ function laporan(){
 }
 function rincian(batas){
   return ROWS.slice(0,batas).map(function(r){var w=wib(r.waktu);
-    return '<div class="tk-li'+(r.batal?' tk-batal':'')+'"><div><b>'+esc(r.santri)+'</b><small>'+fTgl(w.slice(0,10))+' '+w.slice(11,16)+(O.admin?' · '+esc(r.toko):'')+' · '+esc(r.ket)+(r.batal?' · DIBATALKAN':r.diubah?' · diubah':'')+'</small></div><b>'+nf(r.jumlah)+'</b>'
-      +(O.admin&&!r.batal?'<span class="tk-aksi"><button type="button" class="tk-s" data-a="ubah" data-id="'+r.id+'">Edit</button><button type="button" class="tk-s" data-a="batal" data-id="'+r.id+'">Batal</button></span>':'')+'</div>'}).join('');
+    return '<div class="tk-li'+(r.batal?' tk-batal':'')+'"><div><b>'+esc(r.santri)+'</b><small>'+fTgl(w.slice(0,10))+' '+w.slice(11,16)+(O.admin?' · '+esc(r.toko):'')+' · '+esc(r.ket)+(r.batal?' · DIBATALKAN':r.diubah?' · diubah':'')+(r.lunas?' · lunas':'')+'</small></div><b>'+nf(r.jumlah)+'</b>'
+      +(O.admin&&!r.batal&&!r.lunas?'<span class="tk-aksi"><button type="button" class="tk-s" data-a="ubah" data-id="'+r.id+'">Edit</button><button type="button" class="tk-s" data-a="batal" data-id="'+r.id+'">Batal</button></span>':'')+'</div>'}).join('');
+}
+function tagihan(){
+  if(!TAG.length)return '';
+  return '<div class="tk-c"><b>Pembayaran ke toko</b>'+TAG.map(function(t){
+    var img=/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(t.foto||'')?'<img class="tk-logo" src="'+t.foto+'" alt="">':'<span class="tk-logo">🏪</span>';
+    return '<div class="tk-li">'+img+'<div><b>'+esc(t.nama)+'</b><small>Belum dibayar: '+nf(t.belum)+' coin · '+t.trx+' trx</small></div>'+(t.trx?'<button type="button" data-a="lunas" data-id="'+t.id+'">Lunasi</button>':'<small>✔ Lunas</small>')+'</div>'}).join('')+'</div>';
 }
 function gambar(){
   var h=O.admin?'<div class="tk-row tk-seg"><button type="button" data-a="tab" data-v="rekap" class="'+(ST.tab==='rekap'?'':'tk-s')+'">Rekap</button><button type="button" data-a="tab" data-v="akun" class="'+(ST.tab==='akun'?'':'tk-s')+'">Akun toko</button></div>':'';
@@ -197,10 +222,11 @@ function gambar(){
     h+='<div class="tk-c"><button type="button" data-a="tambah">+ Tambah toko</button>'+(AKUN.map(function(t){return '<div class="tk-li"><div><b>'+esc(t.nama)+'</b><small>Kode: '+esc(t.kode)+(t.aktif?'':' · NONAKTIF')+'</small></div><button type="button" class="tk-s" data-a="edit" data-id="'+t.id+'">Edit</button></div>'}).join('')||'<small>Belum ada toko.</small>')+'</div>';
   }else{
     var L=laporan();
+    if(O.admin)h+=tagihan();
     h+='<div class="tk-c"><div class="tk-row tk-seg">'+[['hari','Harian'],['minggu','Mingguan'],['bulan','Bulanan'],['tahun','Tahunan']].map(function(x){return '<button type="button" data-a="m" data-v="'+x[0]+'" class="'+(ST.m===x[0]?'':'tk-s')+'">'+x[1]+'</button>'}).join('')+'</div>'
       +'<label>Tanggal acuan</label><input type="date" data-c="tgl" value="'+ST.tgl+'">'
       +(O.admin?'<label>Toko</label><select data-c="toko"><option value="">Semua toko</option>'+AKUN.map(function(t){return '<option value="'+t.id+'"'+(ST.toko==t.id?' selected':'')+'>'+esc(t.nama)+'</option>'}).join('')+'</select>':'')
-      +'<div class="tk-row"><button type="button" data-a="cetak">Cetak / PDF</button><button type="button" class="tk-s" data-a="csv">Unduh CSV</button></div></div>'
+      +'<div class="tk-row"><button type="button" data-a="cetak">Cetak / PDF</button><button type="button" class="tk-s" data-a="csv">Unduh CSV</button></div>'+(O.admin?'':'<div class="tk-row"><button type="button" data-a="wa">Kirim ke WA</button></div>')+'</div>'
       +'<div class="tk-c"><b>'+esc(L.judul)+'</b>'+L.html+'</div>'
       +'<div class="tk-c"><b>Rincian</b>'+(rincian(300)||'<small>Belum ada pembelian.</small>')+(ROWS.length>300?'<small>Ditampilkan 300 terbaru. Cetak atau CSV memuat semua.</small>':'')+'</div>';
   }
@@ -213,8 +239,18 @@ async function muat(){
     var akun=O.admin?await panggil('toko_admin_daftar'):[],R=rentang();
     var rows=O.admin?await panggil('toko_admin_rekap',{p_dari:R[0],p_sampai:R[1],p_toko:ST.toko?+ST.toko:null}):await panggil('toko_rekap_saya',{p_token:O.token,p_dari:R[0],p_sampai:R[1]});
     if(no!==urut)return;
+    if(O.admin){try{TAG=await panggil('toko_admin_tagihan')||[]}catch(x){TAG=[]}if(no!==urut)return}
     AKUN=akun||[];ROWS=rows||[];gambar();
   }catch(e){if(no===urut){if(/SESI_HABIS/.test(e.message)&&O.habis)return O.habis();el.innerHTML='<div class="tk-c">Gagal memuat: '+esc(e.message)+'<p><button type="button" data-a="ulang">Coba lagi</button></p></div>'}}
+}
+function teksWa(){
+  var R=rentang(),t=ringkas(ROWS),x=['*Rekap Toko '+O.nama+'*','PPP. AL-AS\u2019ADIYAH',R[2],'','Transaksi: '+nf(t.n),'Total: '+nf(t.j)+' coin'];
+  if(t.n){
+    x.push('');
+    if(ST.m==='hari')ROWS.filter(function(r){return !r.batal}).slice(0,50).forEach(function(r){x.push(wib(r.waktu).slice(11,16)+' '+r.santri+' - '+nf(r.jumlah))});
+    else{var th=ST.m==='tahun';kelompok(ROWS,function(r){return wib(r.waktu).slice(0,th?7:10)}).sort(function(a,b){return a.k<b.k?-1:1}).forEach(function(g){x.push((th?BLN[+g.k.slice(5)-1]:fTgl(g.k))+': '+nf(g.j)+' coin ('+g.n+' trx)')})}
+  }
+  return x.join('\n');
 }
 function cetak(){
   var lama=D.getElementById('tk-print');if(lama)lama.remove();
@@ -240,6 +276,10 @@ function klik(e){
   else if(a==='edit')formToko(AKUN.find(function(x){return x.id===id}));
   else if(a==='cetak')cetak();
   else if(a==='csv')csv();
+  else if(a==='lunas'){var g=TAG.find(function(x){return x.id===id});
+    dialog('Lunasi '+g.nama,'<p>Total <b>'+nf(g.belum)+' coin</b> ('+g.trx+' trx)</p><p>'+(g.rek?esc(g.bank+' '+g.rek+' a.n. '+g.atas_nama):'Toko belum mengisi rekening.')+(g.wa?'<br>WA: '+esc(g.wa):'')+'</p><p>Tekan setelah uang benar-benar diserahkan. Tidak bisa dibatalkan.</p>',
+      function(){return panggil('toko_admin_lunasi',{p_toko:g.id,p_sampai_id:g.sampai_id,p_total:g.belum})},'Sudah dibayar')}
+  else if(a==='wa')O.wa(teksWa());
   else if(a==='ubah')dialog('Edit nominal · '+r.santri,'<label>Coin</label><input type="number" min="1" value="'+r.jumlah+'">',function(o){var n=Math.floor(+o.querySelector('input').value);if(!(n>0))throw new Error('Isi angka lebih dari 0.');return panggil('toko_admin_ubah',{p_id:id,p_jumlah:n})});
   else if(a==='batal')dialog('Batalkan pembelian?','<p>'+esc(r.santri)+' · '+nf(r.jumlah)+' coin di '+esc(r.toko)+'. Coin dikembalikan ke santri.</p>',function(){return panggil('toko_admin_ubah',{p_id:id,p_jumlah:0})},'Ya, batalkan');
 }
@@ -259,8 +299,12 @@ function pantau(o){
       var lama=localStorage.getItem(K),r=await o.rpc('toko_admin_baru',{p_sesudah:lama===null?null:+lama});
       if(r.error||!r.data)return;
       localStorage.setItem(K,r.data.akhir);
-      var b=lama===null?[]:r.data.baru;if(!b.length)return;
-      var x=b[b.length-1],teks=b.length>1?b.length+' pembelian baru di toko mitra':x.santri+' · '+nf(x.jumlah)+' coin di '+x.toko;
+      var b=lama===null?[]:r.data.baru;
+      var dulu=JSON.parse(localStorage.getItem('tk_batal')||'null'),bt=r.data.batal||[];
+      localStorage.setItem('tk_batal',JSON.stringify(bt.map(function(y){return y.id})));
+      var c=dulu?bt.filter(function(y){return dulu.indexOf(y.id)<0}):[];
+      if(!b.length&&!c.length)return;
+      var x=c.length?c[c.length-1]:b[b.length-1],teks=c.length?'DIBATALKAN toko: '+x.santri+' · '+nf(x.jumlah)+' coin di '+x.toko:b.length>1?b.length+' pembelian baru di toko mitra':x.santri+' · '+nf(x.jumlah)+' coin di '+x.toko;
       var n=D.getElementById('tk-notif');if(!n){n=D.createElement('button');n.type='button';n.id='tk-notif';D.body.appendChild(n)}
       n.textContent='🛒 '+teks;n.onclick=function(){n.remove();ST.tab='rekap';ST.m='hari';ST.tgl=hariIni();o.buka()};
       clearTimeout(n._t);n._t=setTimeout(function(){n.remove()},8000);
@@ -279,55 +323,202 @@ return{pasang:pasang,pantau:pantau,esc:esc};
 })();
 </script>
 <script id="toko-app">
-/* Mode toko: hanya memotong coin santri dan melihat penjualan sendiri */
+/* Mode toko: hanya scan QR, potong coin, riwayat & profil toko sendiri */
 (function(){
 'use strict';
-var TK=null,S=null,REQ=null,K='sc_toko',E=TokoUI.esc;
+var TK=null,S=null,REQ=null,PF=null,BRG=[],CART={},K='sc_toko',E=TokoUI.esc;
+var nf=function(n){return Number(n||0).toLocaleString('id-ID')};
+var QR='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2 2h8v8H2zm2 2v4h4V4zm1 1h2v2H5zM14 2h8v8h-8zm2 2v4h4V4zm1 1h2v2h-2zM2 14h8v8H2zm2 2v4h4v-4zm1 1h2v2H5zM13 13h3v3h-3zm6 0h3v3h-3zm-3 3h3v3h-3zm-3 3h3v3h-3zm6 0h3v3h-3z"/></svg>';
+var TOKO='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 3h16l2 6a3 3 0 0 1-2 2.8V21H4v-9.2A3 3 0 0 1 2 9zm2 9v7h4v-5h4v5h4v-7z"/></svg>';
 function rpc(n,a){return post('/rest/v1/rpc/'+n,a).then(function(r){return r.ok?{data:r.d,error:null}:{data:null,error:{message:r.d&&r.d.message||'Galat '+r.status}}},function(){return{data:null,error:{message:'Tidak ada koneksi internet'}}})}
-function habis(){ls.del(K);TK=null;scanClose();sheetX();showLogin('Sesi toko berakhir. Silakan masuk lagi.')}
+/* muat ulang setelah keluar, agar menu toko tidak terbawa ke akun admin/pengurus */
+function keluar(){ls.del(K);location.reload()}
+function habis(){keluar()}
 function gagal(e){if(/SESI_HABIS/.test(e.message))return habis();bunyi('gagal');msgBox(e.message)}
+function logo(){return PF&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(PF.foto||'')?'<img src="'+PF.foto+'" alt="">':TOKO}
+
+/* ---------- menu geser dari kanan ---------- */
+function tutup(){var d=$('tkd');if(!d)return;d.classList.remove('on');setTimeout(function(){d.remove()},250)}
 function menu(){
-  sheet('Menu','<button class="mb" data-t="kasir">Potong coin</button><button class="mb" data-t="rekap">Rekap & cetak</button><button class="mb" data-t="suara">Suara & kamera</button><button class="mb red" data-t="out">Keluar akun</button>',function(){
-    $('shB').onclick=function(e){var b=e.target.closest('[data-t]');if(!b)return;var t=b.dataset.t;sheetX();
-      if(t==='kasir')halKasir();else if(t==='rekap')halRekap();else if(t==='suara')openOpsi();
-      else{rpc('toko_keluar',{p_token:TK.token});ls.del(K);TK=null;showLogin()}}});
+  if($('tkd'))return;
+  var d=document.createElement('div');d.id='tkd';
+  var bayar=PF&&PF.rek?E((PF.bank||'')+' '+PF.rek+(PF.atas_nama?' a.n. '+PF.atas_nama:'')):'';
+  d.innerHTML='<aside><div class="tkp"><div class="tkl">'+logo()+'</div><b>'+E(TK.nama)+'</b>'+(PF&&PF.detail?'<small>'+E(PF.detail)+'</small>':'')+(PF&&PF.wa?'<small>WA: '+E(PF.wa)+'</small>':'')+(bayar?'<small>'+bayar+'</small>':'')+'</div>'
+    +'<button class="mb" data-t="kasir">Potong coin</button><button class="mb" data-t="rekap">Rekap & cetak</button><button class="mb" data-t="barang">Daftar barang</button><button class="mb" data-t="profil">Profil toko</button><button class="mb" data-t="suara">Suara & kamera</button><button class="mb red" data-t="out">Keluar akun</button></aside>';
+  d.onclick=function(e){
+    if(e.target===d)return tutup();
+    var b=e.target.closest('[data-t]');if(!b)return;var t=b.dataset.t;tutup();
+    if(t==='kasir')halKasir();else if(t==='rekap')halRekap();else if(t==='profil')halProfil();else if(t==='barang')halBarang();
+    else if(t==='suara'){openOpsi();var o=$('oOto');if(o)o.closest('label').remove()}
+    else if(confirm('Keluar dari akun toko?'))rpc('toko_keluar',{p_token:TK.token}).then(keluar);
+  };
+  document.body.appendChild(d);d.offsetWidth;d.classList.add('on');
 }
-function halRekap(){$('hT').textContent='Rekap penjualan';$('v').innerHTML='<div id="tk-root"></div>';TokoUI.pasang($('tk-root'),{admin:false,token:TK.token,nama:TK.nama,rpc:rpc,habis:habis})}
+function kepala(){$('hdl').innerHTML=logo()}
+async function muatProfil(){
+  var r=await rpc('toko_profil',{p_token:TK.token});
+  if(r.error){if(/SESI_HABIS/.test(r.error.message))habis();return r.error}
+  PF=r.data;TK.nama=PF.nama;kepala();return null;
+}
+
+/* ---------- potong coin ---------- */
 function halKasir(){
-  S=null;REQ=null;$('hT').textContent=TK.nama;
-  $('v').innerHTML='<div class="card"><button id="tks" class="b" type="button">📷 Scan QR santri</button><label>atau ketik NIS / kode</label><div class="rw"><input id="tkk" placeholder="NIS atau PPPAS-…" autocomplete="off"><button id="tkc" type="button" class="b s sc">Cari</button></div><div id="tki"></div><label>Nominal (coin)</label><input id="tkn" type="number" inputmode="numeric" min="1"><label>Keterangan</label><input id="tkt" placeholder="Jajan" maxlength="100" autocomplete="off"><p><button id="tkp" class="b" type="button">Potong coin</button></p><div id="tkh"></div></div>';
-  $('tks').onclick=function(){nyalakanSuara();scanOpen('kasir',function(c){bunyi('tick');scanClose();$('tkk').value=c;cari();return true})};
-  $('tkc').onclick=cari;
-  $('tkk').oninput=function(){S=null;REQ=null;$('tki').innerHTML=''};
-  $('tkn').oninput=function(){REQ=null};
+  S=null;REQ=null;CART={};$('hT').textContent=TK.nama;
+  $('v').innerHTML='<div class="card" id="tks0"></div><div class="card"><button id="tks" type="button" aria-label="Scan QR santri">'+QR+'<span>Scan</span></button><div id="tki"><div class="mu" style="text-align:center">Scan QR kartu santri</div></div><div id="tkg"></div><label>Nominal (coin)</label><input id="tkn" type="number" inputmode="numeric" min="1"><div class="tkc">'+[1000,2000,5000].map(function(x){return '<button type="button" data-n="'+x+'">'+nf(x)+'</button>'}).join('')+'</div><label>Keterangan</label><input id="tkt" placeholder="Jajan" maxlength="100" autocomplete="off"><p><button id="tkp" class="b" type="button">Potong coin</button></p><div id="tkh"></div></div>'
+    +'<div class="card"><h3>Riwayat pembelian</h3><div class="mu">30 hari terakhir · geser untuk melihat semua</div><div id="tkr"><div class="mu">Memuat…</div></div></div><div class="card" id="tkl0"></div>';
+  $('tks0').classList.add('hid');$('tkl0').classList.add('hid');
+  $('tks').onclick=function(){nyalakanSuara();scanOpen('kasir',function(c){bunyi('tick');scanClose();cari(c);return true})};
+  $('tkn').oninput=function(){REQ=null;if(Object.keys(CART).length){CART={};$('tkt').value='';gambarBarang()}};
+  document.querySelector('.tkc').onclick=function(e){var b=e.target.closest('[data-n]');if(b){$('tkn').value=b.dataset.n;$('tkn').oninput()}};
   $('tkp').onclick=potong;
+  riwayat();status();barang();
 }
-async function cari(){
-  var k=$('tkk').value.trim();S=null;REQ=null;$('tkh').innerHTML='';
-  if(!k)return msgBox('Scan atau ketik kode santri.');
-  var r=await rpc('toko_cek',{p_token:TK.token,p_kode:k});
-  if(!$('tki')||$('tkk').value.trim()!==k)return;
-  if(r.error)return gagal(r.error);
-  S=r.data;$('tki').innerHTML='<div class="ban"><b>'+E(S.nama)+'</b></div>';$('tkn').focus();
+async function barang(){
+  var el=$('tkg'),r=await rpc('toko_barang_daftar',{p_token:TK.token});
+  if(!el.isConnected||r.error)return;
+  BRG=r.data||[];gambarBarang();
+}
+function gambarBarang(){
+  var el=$('tkg');if(!el||!BRG.length)return;
+  el.innerHTML='<label>Barang (ketuk untuk menambah)</label><div class="tkc">'+BRG.map(function(x){return '<button type="button" data-i="'+x.id+'"'+(CART[x.id]?' class="on"':'')+'>'+E(x.nama)+(CART[x.id]?' ×'+CART[x.id]:'')+'<small>'+nf(x.harga)+'</small></button>'}).join('')+(Object.keys(CART).length?'<button type="button" data-i="0">✕ Kosongkan</button>':'')+'</div>';
+  el.onclick=function(e){
+    var b=e.target.closest('[data-i]');if(!b)return;var id=+b.dataset.i;
+    if(!id)CART={};else CART[id]=(CART[id]||0)+1;
+    var tot=0,ket=[];BRG.forEach(function(x){var q=CART[x.id];if(q){tot+=q*x.harga;ket.push(x.nama+(q>1?' x'+q:''))}});
+    REQ=null;$('tkn').value=tot||'';$('tkt').value=ket.join(', ').slice(0,100);gambarBarang();
+  };
+}
+async function status(){
+  var a=$('tks0'),l=$('tkl0'),r=await rpc('toko_status',{p_token:TK.token});
+  if(!a.isConnected||r.error){if(r.error&&/SESI_HABIS/.test(r.error.message))habis();return}
+  var d=r.data;a.classList.remove('hid');
+  a.innerHTML='<div class="tk-sum"><div>Hari ini ('+d.hari_n+' trx)<b>'+nf(d.hari)+'</b></div><div>Belum dibayar pondok<b>'+nf(d.belum)+'</b></div></div>';
+  if(!d.lunas.length)return;
+  l.classList.remove('hid');
+  l.innerHTML='<h3>Riwayat pelunasan</h3>'+d.lunas.map(function(x){var w=new Date(Date.parse(x.waktu)+252e5).toISOString();return '<div class="tkb"><div><b>✔ Lunas</b><small>'+w.slice(8,10)+'/'+w.slice(5,7)+'/'+w.slice(0,4)+' · '+x.trx+' trx</small></div><b>'+nf(x.total)+'</b></div>'}).join('');
+}
+async function riwayat(){
+  var el=$('tkr'),hari=function(t){return new Date(t+252e5).toISOString().slice(0,10)};
+  var r=await rpc('toko_rekap_saya',{p_token:TK.token,p_dari:hari(Date.now()-29*864e5),p_sampai:hari(Date.now())});
+  if(!el.isConnected)return;
+  if(r.error){if(/SESI_HABIS/.test(r.error.message))return habis();el.innerHTML='<div class="mu">'+E(r.error.message)+'</div>';return}
+  el.innerHTML=(r.data||[]).map(function(x){var w=new Date(Date.parse(x.waktu)+252e5).toISOString();
+    return '<div class="tkb'+(x.batal?' x':'')+'"><div><b>'+E(x.santri)+'</b><small>'+w.slice(8,10)+'/'+w.slice(5,7)+' '+w.slice(11,16)+' · '+E(x.ket)+(x.batal?' · dibatalkan':x.lunas?' · lunas':'')+'</small></div><b>'+nf(x.jumlah)+'</b>'+(x.bisa_batal?'<button type="button" class="sm" data-b="'+x.id+'">Batal</button>':'')+'</div>'}).join('')||'<div class="mu">Belum ada pembelian.</div>';
+  el.onclick=async function(e){
+    var b=e.target.closest('[data-b]');if(!b||!confirm('Batalkan pembelian ini? Coin kembali ke santri.'))return;
+    b.disabled=true;
+    var x=await rpc('toko_batal',{p_token:TK.token,p_id:+b.dataset.b});
+    if(x.error)gagal(x.error);else toast('Dibatalkan.');
+    riwayat();status();
+  };
+  /* tinggi kotak = 5 baris */
+  var br=el.querySelectorAll('.tkb');
+  el.style.maxHeight=br.length>5?(br[5].offsetTop-br[0].offsetTop)+'px':'';
+}
+async function fotoSantri(path,img){
+  try{
+    var r=await fetch(BASE+'/storage/v1/object/foto/'+path.split('/').map(encodeURIComponent).join('/'),{headers:{apikey:KEY,Authorization:'Bearer '+KEY}});
+    if(!r.ok)throw 0;
+    var u=URL.createObjectURL(await r.blob());
+    img.onload=function(){URL.revokeObjectURL(u)};img.src=u;
+  }catch(e){img.replaceWith(Object.assign(document.createElement('div'),{textContent:'Foto tidak tersedia'}))}
+}
+async function cari(kode){
+  S=null;REQ=null;var el=$('tki');$('tkh').innerHTML='';el.innerHTML='<div class="mu" style="text-align:center">Mencari…</div>';
+  var r=await rpc('toko_cek',{p_token:TK.token,p_kode:kode});
+  if(!el.isConnected)return;
+  if(r.error){el.innerHTML='';return gagal(r.error)}
+  S=r.data;el.innerHTML='<div class="ban">'+(S.foto?'<img class="tkfoto" alt="Foto santri">':'')+'<b>'+E(S.nama)+'</b></div>';
+  if(S.foto)fotoSantri(S.foto,el.querySelector('img'));
+  ucap(S.nama);
 }
 async function potong(){
   var n=Math.floor(+$('tkn').value),b=$('tkp');
-  if(!S)return msgBox('Cari santri dulu.');
+  if(!S)return msgBox('Scan QR santri dulu.');
   if(!(n>0))return msgBox('Isi nominal.');
-  if(!confirm('Potong '+n.toLocaleString('id-ID')+' coin dari '+S.nama+'?'))return;
+  if(!confirm('Potong '+nf(n)+' coin dari '+S.nama+'?'))return;
   b.disabled=true;
   /* REQ dipertahankan sampai berhasil, agar kirim ulang tidak memotong dua kali */
   REQ=REQ||Date.now().toString(36)+Math.random().toString(36).slice(2,12);
   var nama=S.nama,r=await rpc('toko_potong',{p_token:TK.token,p_santri:S.id,p_jumlah:n,p_ket:$('tkt').value,p_req:REQ});
   b.disabled=false;
   if(r.error)return gagal(r.error);
-  bunyi('hadir');halKasir();
-  $('tkh').innerHTML='<div class="ban ok"><b>Berhasil</b>'+E(nama)+' · '+n.toLocaleString('id-ID')+' coin</div>';
+  bunyi('hadir');
+  if(!b.isConnected)return;
+  halKasir();$('tkh').innerHTML='<div class="ban ok"><b>Berhasil</b>'+E(nama)+' · '+nf(n)+' coin</div>';
 }
+
+/* ---------- daftar barang ---------- */
+async function halBarang(){
+  $('hT').textContent='Daftar barang';$('v').innerHTML='<div class="card" id="tkbr">Memuat…</div>';
+  var el=$('tkbr'),r=await rpc('toko_barang_daftar',{p_token:TK.token});
+  if(!el.isConnected)return;
+  if(r.error){if(/SESI_HABIS/.test(r.error.message))return habis();el.textContent=r.error.message;return}
+  var list=r.data||[],edit=null;
+  el.innerHTML='<label style="margin-top:0">Nama barang</label><input id="bn" maxlength="30"><label>Harga (coin)</label><input id="bh" type="number" inputmode="numeric" min="1"><p><button id="bs" class="b" type="button">Simpan barang</button></p>'
+    +list.map(function(x){return '<div class="tkb"><div><b>'+E(x.nama)+'</b><small>'+nf(x.harga)+' coin</small></div><span><button type="button" class="sm" data-e="'+x.id+'">Edit</button> <button type="button" class="sm" data-x="'+x.id+'">Hapus</button></span></div>'}).join('');
+  var simpan=async function(id,nama,harga){var x=await rpc('toko_barang_simpan',{p_token:TK.token,p_id:id,p_nama:nama,p_harga:harga});if(x.error)return gagal(x.error);halBarang()};
+  $('bs').onclick=function(){simpan(edit,$('bn').value,Math.floor(+$('bh').value)||0)};
+  el.onclick=function(e){
+    var b=e.target.closest('[data-e],[data-x]');if(!b)return;
+    var id=+(b.dataset.e||b.dataset.x),x=list.find(function(i){return i.id===id});
+    if(b.dataset.x){if(confirm('Hapus '+x.nama+'?'))simpan(id,null,null);return}
+    edit=id;$('bn').value=x.nama;$('bh').value=x.harga;$('bn').focus();
+  };
+}
+
+/* ---------- rekap & profil ---------- */
+function kirimWa(teks){
+  if(PF&&PF.rek)teks+='\n\nPembayaran: '+(PF.bank||'')+' '+PF.rek+(PF.atas_nama?' a.n. '+PF.atas_nama:'');
+  if(PF&&PF.wa)teks+='\nWA toko: '+PF.wa;
+  window.open('https://wa.me/?text='+encodeURIComponent(teks),'_blank');
+}
+function halRekap(){$('hT').textContent='Rekap penjualan';$('v').innerHTML='<div id="tk-root"></div>';TokoUI.pasang($('tk-root'),{admin:false,token:TK.token,nama:TK.nama,rpc:rpc,habis:habis,wa:kirimWa})}
+function kecilkan(file){
+  return new Promise(function(ok,no){
+    var u=URL.createObjectURL(file),i=new Image();
+    i.onload=function(){var s=Math.min(i.width,i.height),c=document.createElement('canvas');c.width=c.height=320;
+      var g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,320,320);g.drawImage(i,(i.width-s)/2,(i.height-s)/2,s,s,0,0,320,320);
+      URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.8))};
+    i.onerror=function(){URL.revokeObjectURL(u);no(new Error('Gambar tidak bisa dibaca.'))};
+    i.src=u;
+  });
+}
+async function halProfil(){
+  $('hT').textContent='Profil toko';$('v').innerHTML='<div class="card" id="tkf">Memuat…</div>';
+  var el=$('tkf'),err=await muatProfil();
+  if(!el.isConnected)return;
+  if(err){el.textContent=/Could not find|schema cache|does not exist/i.test(err.message)?'Fitur profil belum dipasang. Admin perlu menjalankan toko_profil.sql.':err.message;return}
+  var foto=null,isi=function(id,label,val,extra){return '<label>'+label+'</label><input id="'+id+'" value="'+E(val||'')+'" '+(extra||'')+'>'};
+  el.innerHTML='<div class="tkp"><div class="tkl" id="pfl">'+logo()+'</div><b>'+E(PF.nama)+'</b></div><label>Gambar / logo toko</label><input id="pfg" type="file" accept="image/*">'
+    +isi('pfd','Detail toko (alamat, jualan, jam buka)',PF.detail,'maxlength="200"')+isi('pfw','Nomor WhatsApp',PF.wa,'inputmode="tel" maxlength="20"')
+    +isi('pfb','Dana / nama bank',PF.bank,'placeholder="Dana, BRI, BSI…" maxlength="30"')+isi('pfr','Nomor Dana / rekening',PF.rek,'inputmode="numeric" maxlength="40"')+isi('pfa','Atas nama',PF.atas_nama,'maxlength="60"')
+    +'<p><button id="pfs" class="b" type="button">Simpan profil</button></p><h3>Ganti sandi</h3><label>Sandi lama</label><input id="sl" type="password" autocomplete="current-password"><label>Sandi baru (min. 6)</label><input id="sb1" type="password" autocomplete="new-password"><label>Ulangi sandi baru</label><input id="sb2" type="password" autocomplete="new-password"><p><button id="sbs" class="b s" type="button">Ganti sandi</button></p>';
+  $('sbs').onclick=async function(){
+    if($('sb1').value!==$('sb2').value)return msgBox('Ulangan sandi baru tidak sama.');
+    var b=$('sbs');b.disabled=true;
+    var r=await rpc('toko_ganti_sandi',{p_token:TK.token,p_lama:$('sl').value,p_baru:$('sb1').value});
+    b.disabled=false;
+    if(r.error)return gagal(r.error);
+    if(!r.data.ok)return msgBox(r.data.pesan);
+    $('sl').value=$('sb1').value=$('sb2').value='';toast('Sandi diganti.');
+  };
+  $('pfg').onchange=async function(e){if(!e.target.files[0])return;try{foto=await kecilkan(e.target.files[0]);$('pfl').innerHTML='<img src="'+foto+'" alt="">'}catch(x){msgBox(x.message)}};
+  $('pfs').onclick=async function(){
+    var b=$('pfs');b.disabled=true;
+    var r=await rpc('toko_profil_simpan',{p_token:TK.token,p_foto:foto,p_detail:$('pfd').value,p_wa:$('pfw').value,p_bank:$('pfb').value,p_rek:$('pfr').value,p_atas_nama:$('pfa').value});
+    b.disabled=false;
+    if(r.error)return gagal(r.error);
+    await muatProfil();toast('Profil toko tersimpan.');
+  };
+}
+
 function mulai(){
   TK=ls.json(K,null);
   $('boot').classList.add('hid');$('login').classList.add('hid');$('app').classList.remove('hid');
-  $('who').textContent='Akun toko mitra';$('hMenu').onclick=menu;halKasir();
+  $('hd').classList.add('toko');$('who').textContent='Akun toko mitra';
+  var l=document.createElement('div');l.id='hdl';$('hd').insertBefore(l,$('hd').firstChild);kepala();
+  $('hMenu').onclick=menu;halKasir();muatProfil();
 }
 function formMasuk(){
   var el=$('login');
