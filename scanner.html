@@ -298,7 +298,7 @@ async function muat(){
   }catch(e){if(no===urut){if(/SESI_HABIS/.test(e.message)&&O.habis)return O.habis();el.innerHTML='<div class="tk-c">Gagal memuat: '+esc(e.message)+'<p><button type="button" data-a="ulang">Coba lagi</button></p></div>'}}
 }
 function teksWa(){
-  var R=rentang(),t=ringkas(ROWS),x=['*Rekap Toko '+O.nama+'*','PPP. AL-AS\u2019ADIYAH',R[2],'','Transaksi: '+nf(t.n),'Total: '+nf(t.j)+' coin'];
+  var R=rentang(),t=ringkas(ROWS),x=['*Rekap '+(O.judulWa||'Toko '+O.nama)+'*','PPP. AL-AS\u2019ADIYAH',R[2],'','Transaksi: '+nf(t.n),'Total: '+nf(t.j)+' coin'];
   if(t.n){
     x.push('');
     if(ST.m==='hari')ROWS.filter(function(r){return !r.batal}).slice(0,50).forEach(function(r){x.push(wib(r.waktu).slice(11,16)+' '+r.santri+' - '+nf(r.jumlah))});
@@ -374,6 +374,279 @@ function pantau(o){
   setInterval(cek,10000);setTimeout(cek,2500);
 }
 return{pasang:pasang,pantau:pantau,esc:esc};
+})();
+</script>
+<style id="kasir-pondok-css">
+.d10{overflow-y:auto;overscroll-behavior:auto;-webkit-overflow-scrolling:touch;border:1px solid #cbd5e1;border-radius:12px;margin-top:6px}
+.d10-li{padding:0 10px}
+.d10 table{margin:0}.d10 th{position:sticky;top:0;background:#eef6f1}
+@media print{.d10{max-height:none!important;overflow:visible!important;border:0!important;padding:0!important}}
+/* tombol gooey kanan-kiri */
+.goo-row{display:flex;gap:14px;margin:18px 0 14px}
+.goo{position:relative;flex:1;min-width:0;height:52px}
+.goo-bg{position:absolute;left:-14px;right:-14px;top:-20px;bottom:-20px;filter:url(#goo);pointer-events:none}
+.goo-bg i{position:absolute;border-radius:50%;background:var(--g);width:24px;height:24px;top:34px;transition:transform .45s cubic-bezier(.3,1.6,.5,1)}
+.goo-bg b{position:absolute;left:14px;right:14px;top:20px;bottom:20px;border-radius:26px;background:var(--g)}
+.goo-bg i:nth-of-type(1){left:22%}.goo-bg i:nth-of-type(2){left:42%}.goo-bg i:nth-of-type(3){left:62%}.goo-bg i:nth-of-type(4){right:12px}.goo-bg i:nth-of-type(5){left:12px}
+.goo.pop i:nth-of-type(1){transform:translate(-8px,-30px)}
+.goo.pop i:nth-of-type(2){transform:translate(4px,30px) scale(.8)}
+.goo.pop i:nth-of-type(3){transform:translate(10px,-28px) scale(.9)}
+.goo.pop i:nth-of-type(4){transform:translate(16px,0)}
+.goo.pop i:nth-of-type(5){transform:translate(-16px,0)}
+.goo button{position:relative;width:100%;height:100%;border:0;background:transparent;color:#fff;font-weight:700;font-size:15px}
+.goo button:disabled{opacity:.6}
+.g-add{--g:#1d4ed8}.g-pay{--g:#047857}
+</style>
+<script id="daftar10-js">
+/* daftar lebih dari 10 baris: tampil 10, selebihnya digeser di dalam kotak */
+(function(){
+var N=10,jadwal=0,BARIS='.li,.tk-li,.tkb',WADAH='.card,.tk-c,#shB',SUDAH='.d10,#tkr,#abl,#tkd';
+function batasi(kotak,item){
+  if(!kotak.getClientRects().length)return;
+  var tampil=item.filter(function(e){return e.getClientRects().length}),h='';
+  if(tampil.length>N)h=Math.round(tampil[N].getBoundingClientRect().top-kotak.getBoundingClientRect().top+kotak.scrollTop)+'px';
+  if(kotak.style.maxHeight!==h)kotak.style.maxHeight=h;
+}
+function rapikan(){
+  jadwal=0;
+  document.querySelectorAll('.tk-c table,.card table').forEach(function(t){
+    var b=[].filter.call(t.rows,function(r){return !r.querySelector('th')}),k=t.parentElement;
+    if(t.closest('#tk-print'))return;
+    if(!k.classList.contains('d10')){
+      if(b.length<=N)return;
+      k=document.createElement('div');k.className='d10';t.parentNode.insertBefore(k,t);k.appendChild(t);
+    }
+    batasi(k,b);
+  });
+  var induk=new Set();
+  document.querySelectorAll(WADAH).forEach(function(w){
+    w.querySelectorAll(BARIS).forEach(function(e){if(!e.closest(SUDAH)&&!e.closest('#tk-print'))induk.add(e.parentElement)});
+  });
+  induk.forEach(function(p){
+    var li=[].filter.call(p.children,function(c){return c.matches(BARIS)});
+    if(li.length<=N)return;
+    var k=document.createElement('div');k.className='d10 d10-li';p.insertBefore(k,li[0]);
+    li.forEach(function(e){k.appendChild(e)});
+  });
+  document.querySelectorAll('.d10-li').forEach(function(k){batasi(k,[].slice.call(k.children))});
+}
+function nanti(){if(!jadwal)jadwal=setTimeout(rapikan,120)}
+new MutationObserver(nanti).observe(document.body,{childList:true,subtree:true});
+['click','input','change'].forEach(function(e){document.addEventListener(e,nanti,true)});
+addEventListener('resize',nanti);
+nanti();
+})();
+</script>
+<script id="kasir-pondok-js">
+/* Kasir QR pondok (admin & pengurus): tampilan & cara pakai sama dengan layar toko mitra */
+(function(){
+'use strict';
+var E=TokoUI.esc,S=null,BRG=[],CART={},NOM={},CARI=null,SIBUK=false;
+var NOMINAL=[500,1000,1500,2000,2500,5000,10000,20000,50000,100000];
+var KB='kasir_barang';
+var nf=function(n){return Number(n||0).toLocaleString('id-ID')};
+var QR='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2 2h8v8H2zm2 2v4h4V4zm1 1h2v2H5zM14 2h8v8h-8zm2 2v4h4V4zm1 1h2v2h-2zM2 14h8v8H2zm2 2v4h4v-4zm1 1h2v2H5zM13 13h3v3h-3zm6 0h3v3h-3zm-3 3h3v3h-3zm-3 3h3v3h-3zm6 0h3v3h-3z"/></svg>';
+var KEDAI='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 3h16l2 6a3 3 0 0 1-2 2.8V21H4v-9.2A3 3 0 0 1 2 9zm2 9v7h4v-5h4v5h4v-7z"/></svg>';
+var admin=function(){return !!(U.me&&U.me.role==='admin')};
+var hari=function(t){return new Date(t+252e5).toISOString().slice(0,10)};
+var wib=function(t){return new Date(Date.parse(t)+252e5).toISOString()};
+function pesan(e){return /Could not find|schema cache|does not exist/i.test(e.message)?'Jalankan kasir_pondok.sql dulu di Supabase.':e.message}
+async function riwayatData(dari,sampai){var r=await DB.rpc('kasir_riwayat',{p_dari:dari,p_sampai:sampai});if(r.error)return r;return{data:r.data||[],error:null}}
+
+/* ---------- kepala & menu geser ---------- */
+function kepala(aktif){
+  var h=$('hd'),l=$('hdl');
+  h.classList.toggle('toko',aktif);
+  if(aktif&&!l){l=document.createElement('div');l.id='hdl';l.innerHTML=KEDAI;h.insertBefore(l,h.firstChild)}
+  if(!aktif&&l&&l.innerHTML.indexOf('<img')<0)l.remove();
+  $('hMenu').onclick=aktif?menu:openMenu;
+}
+function tutup(){var d=$('tkd');if(!d)return;d.classList.remove('on');setTimeout(function(){d.remove()},250)}
+function menu(){
+  if($('tkd'))return;
+  var d=document.createElement('div');d.id='tkd';
+  d.innerHTML='<aside><div class="tkp"><div class="tkl">'+KEDAI+'</div><b>Kasir Pondok</b><small>'+E(U.me.nama||U.me.email||'')+' · '+E(U.me.role)+'</small></div>'
+    +'<button class="mb" data-t="utama">Menu Utama</button><button class="mb" data-t="rekap">Rekap & cetak</button><button class="mb" data-t="barang">Daftar barang</button><button class="mb" data-t="suara">Suara & kamera</button><button class="mb" data-t="absen">Absen QR</button>'
+    +(admin()?'<button class="mb" data-t="set">Pengaturan santri abdi</button><button class="mb" data-t="toko">Toko mitra</button>':'')+'<button class="mb red" data-t="out">Keluar akun</button></aside>';
+  d.onclick=function(e){
+    if(e.target===d)return tutup();
+    var b=e.target.closest('[data-t]');if(!b)return;var t=b.dataset.t;tutup();
+    if(t==='utama')halKasir();else if(t==='rekap')halRekap();else if(t==='barang')halBarang();
+    else if(t==='suara'){openOpsi();var o=$('oOto');if(o)o.closest('label').remove()}
+    else if(t==='out'){if(confirm('Keluar akun?'))logout()}
+    else tab(t);
+  };
+  document.body.appendChild(d);d.offsetWidth;d.classList.add('on');
+}
+
+/* ---------- layar utama ---------- */
+function goo(kelas,id,teks){return '<div class="goo '+kelas+'"><span class="goo-bg" aria-hidden="true"><b></b><i></i><i></i><i></i><i></i><i></i></span><button id="'+id+'" type="button">'+teks+'</button></div>'}
+function halKasir(){
+  S=null;CART={};NOM={};CARI=null;BRG=[];$('hT').textContent='Kasir QR';kepala(true);
+  $('v').innerHTML='<div class="card hid" id="tks0"></div><div class="card"><button id="tks" type="button" aria-label="Scan QR santri">'+QR+'<span>Scan</span></button><div id="tki"><div class="mu" style="text-align:center">Scan QR kartu santri</div></div><div id="tkg" class="hid"></div><label>Nominal (coin)</label><input id="tkn" type="number" inputmode="numeric" min="1"><label>Keterangan</label><textarea id="tkt" rows="2" placeholder="Pembelian" maxlength="500" autocomplete="off"></textarea><div id="tkq"></div>'
+    +'<div class="goo-row">'+(admin()?goo('g-add','kadd','+ Tambah coin'):'')+goo('g-pay','tkp','Bayar')+'</div><div id="tkh"></div></div>'
+    +'<div class="card"><h3>Riwayat transaksi</h3><div class="mu">30 hari terakhir · geser untuk melihat semua</div><div id="tkr"><div class="mu">Memuat…</div></div></div>';
+  $('tks').onclick=function(){nyalakanSuara();scanOpen('kasir',function(c){bunyi('tick');scanClose();cari(c);return true})};
+  $('tkn').oninput=function(){if(Object.keys(CART).length)$('tkt').value='';CART={};NOM={};gambarBarang();gambarNominal()};
+  $('tkq').onclick=function(e){
+    var b=e.target.closest('[data-n]'),k=e.target.closest('[data-kn]');
+    if(b)NOM[b.dataset.n]=(NOM[b.dataset.n]||0)+1;
+    else if(k){if(--NOM[k.dataset.kn]<1)delete NOM[k.dataset.kn]}
+    else return;
+    hitung();
+  };
+  $('tkp').onclick=function(){proses(this,'belanja')};
+  if($('kadd'))$('kadd').onclick=function(){proses(this,'topup')};
+  gambarNominal();riwayat();barang();
+}
+function pilih(attr,id,isi,jml){
+  return '<div class="tkw"><button type="button" class="tki'+(jml?' on':'')+'" data-'+attr+'="'+id+'">'+isi+'</button>'
+    +(jml?'<span class="tkj">×'+jml+'</span><button type="button" class="tkx" data-k'+attr+'="'+id+'" aria-label="Kurangi">✕</button>':'')+'</div>';
+}
+function hitung(){
+  var tot=0,ket=[],ada=false;
+  BRG.forEach(function(x){var q=CART[x.id];if(q){ada=true;tot+=q*x.harga;ket.push(x.nama+(q>1?' x'+q:''))}});
+  NOMINAL.forEach(function(n){tot+=(NOM[n]||0)*n});
+  $('tkn').value=tot||'';
+  var t=$('tkt');
+  if(ada||t.dataset.auto){t.value=ket.join(', ').slice(0,500);t.scrollTop=t.scrollHeight}
+  t.dataset.auto=ada?'1':'';
+  gambarBarang();gambarNominal();
+}
+function gambarNominal(){var el=$('tkq');if(el)el.innerHTML=NOMINAL.map(function(n){return pilih('n',n,nf(n),NOM[n])}).join('')}
+async function ambilBarang(){
+  var r=await DB.get('/rest/v1/konten?select=nilai&kunci=eq.'+KB);
+  if(r.error)return r;
+  var v=r.data&&r.data[0]&&r.data[0].nilai;
+  return{data:Array.isArray(v)?v:[],error:null};
+}
+async function barang(){
+  var el=$('tkg'),r=await ambilBarang();
+  if(!el.isConnected||r.error)return;
+  BRG=r.data;if(!BRG.length)return;
+  el.classList.remove('hid');
+  el.innerHTML='<div class="tkh"><b>Barang</b><span><button type="button" id="tko" class="hid">Kosongkan</button><button type="button" id="tkcb" aria-label="Cari barang"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5 21 21"/></svg></button></span></div><input id="tkcari" type="search" class="hid" placeholder="Cari barang…" autocomplete="off"><div id="tkl"></div>';
+  $('tkcb').onclick=function(){var i=$('tkcari'),buka=i.classList.contains('hid');i.classList.toggle('hid',!buka);if(buka)i.focus();else{i.value='';CARI=null;gambarBarang()}};
+  $('tkcari').oninput=function(e){CARI=e.target.value.trim().toLowerCase()||null;$('tkl').scrollTop=0;gambarBarang()};
+  $('tko').onclick=function(){CART={};hitung()};
+  $('tkl').onclick=function(e){
+    var b=e.target.closest('[data-i]'),k=e.target.closest('[data-ki]');
+    if(b)CART[b.dataset.i]=(CART[b.dataset.i]||0)+1;
+    else if(k){if(--CART[k.dataset.ki]<1)delete CART[k.dataset.ki]}
+    else return;
+    hitung();
+  };
+  gambarBarang();
+}
+function gambarBarang(){
+  var el=$('tkl');if(!el)return;
+  var atas=el.scrollTop,list=BRG.filter(function(x){return !CARI||x.nama.toLowerCase().indexOf(CARI)>-1});
+  el.innerHTML=list.map(function(x){return pilih('i',x.id,'<span>'+E(x.nama)+'</span><small>'+nf(x.harga)+'</small>',CART[x.id])}).join('')||'<div class="mu">Tidak ditemukan.</div>';
+  el.scrollTop=atas;
+  $('tko').classList.toggle('hid',!Object.keys(CART).length);
+}
+async function riwayat(){
+  var el=$('tkr'),atas=$('tks0'),r=await riwayatData(hari(Date.now()-29*864e5),hari(Date.now()));
+  if(!el.isConnected)return;
+  if(r.error){el.innerHTML='<div class="mu">'+E(pesan(r.error))+'</div>';return}
+  var ini=hari(Date.now()),n=0,bayar=0,tambah=0;
+  r.data.forEach(function(x){if(wib(x.waktu).slice(0,10)!==ini)return;if(x.tipe==='topup')tambah+=x.jumlah;else{n++;bayar+=x.jumlah}});
+  atas.classList.remove('hid');
+  atas.innerHTML='<div class="tk-sum"><div>Hari ini ('+n+' trx)<b>'+nf(bayar)+'</b></div><div>Tambah coin hari ini<b>'+nf(tambah)+'</b></div></div>';
+  el.innerHTML=r.data.slice(0,200).map(function(x){var w=wib(x.waktu),t=x.tipe==='topup';
+    return '<div class="tkb"><div><b>'+E(x.santri)+'</b><small>'+w.slice(8,10)+'/'+w.slice(5,7)+' '+w.slice(11,16)+' · '+E(x.ket)+'</small></div><b'+(t?' style="color:#1d4ed8"':'')+'>'+(t?'+':'')+nf(x.jumlah)+'</b>'+(x.bisa_batal?'<button type="button" class="sm" data-b="'+E(x.id)+'">Batal</button>':'')+'</div>'}).join('')||'<div class="mu">Belum ada transaksi.</div>';
+  el.onclick=async function(e){
+    var b=e.target.closest('[data-b]');if(!b||!confirm('Batalkan transaksi ini?'))return;
+    b.disabled=true;
+    var x=await DB.rpc('kasir_batal',{p_id:b.dataset.b});
+    if(x.error){bunyi('gagal');msgBox(pesan(x.error))}else toast('Dibatalkan.');
+    riwayat();
+  };
+  var br=el.querySelectorAll('.tkb');
+  el.style.maxHeight=br.length>5?(br[5].offsetTop-br[0].offsetTop)+'px':'';
+}
+async function foto(id,img){
+  var gagal=function(){img.replaceWith(Object.assign(document.createElement('div'),{textContent:'Foto tidak tersedia'}))};
+  try{
+    var r=await DB.get('/rest/v1/santri?select=foto&id=eq.'+id),p=r.data&&r.data[0]&&r.data[0].foto;
+    if(!p)return img.remove();
+    var f2=await fetch(BASE+'/storage/v1/object/foto/'+p.split('/').map(encodeURIComponent).join('/'),{headers:{apikey:KEY,Authorization:'Bearer '+await token()}});
+    if(!f2.ok)throw 0;
+    var u=URL.createObjectURL(await f2.blob());img.onload=function(){URL.revokeObjectURL(u)};img.src=u;
+  }catch(e){gagal()}
+}
+function cari(kode){
+  S=null;var el=$('tki');if(!el)return;var kartu=el.parentNode;kartu.classList.remove('ada');$('tkh').innerHTML='';
+  var id=+String(kode).replace(/\D/g,''),s=U.santri.find(function(x){return x.id==id});
+  if(!s){el.innerHTML='';bunyi('gagal');return msgBox('Kode tidak dikenal atau bukan santri aktif.')}
+  S=s;kartu.classList.add('ada');document.querySelector('main').scrollTop=0;
+  el.innerHTML='<div class="ban"><img class="tkfoto" alt="Foto santri"><b>'+E(s.nama)+'</b></div>';
+  foto(s.id,el.querySelector('img'));ucap(s.nama);
+}
+function percik(b){var g=b.parentNode;g.classList.add('pop');setTimeout(function(){g.classList.remove('pop')},450);return new Promise(function(ok){setTimeout(ok,500)})}
+async function proses(b,tipe){
+  if(SIBUK)return;
+  var n=Math.floor(+$('tkn').value),s=S;
+  SIBUK=true;
+  try{
+    await percik(b);
+    if(!s)return msgBox('Scan QR santri dulu.');
+    if(!(n>0))return msgBox('Isi nominal.');
+    var top=tipe==='topup';
+    if(!confirm((top?'Tambah ':'Potong ')+nf(n)+' coin '+(top?'untuk ':'dari ')+s.nama+'?'))return;
+    if(!b.isConnected||S!==s)return;
+    b.disabled=true;
+    var ket=$('tkt').value.replace(/\s+/g,' ').trim()||(top?'Tambah coin (admin)':'Pembelian');
+    var r=await DB.rpc('kasir_proses',{p_santri:s.id,p_tipe:tipe,p_jumlah:n,p_ket:ket});
+    b.disabled=false;
+    if(r.error){bunyi('gagal');return msgBox(r.error.code==='NET'?'Koneksi terputus. Cek riwayat sebelum mengulang.':r.error.message)}
+    bunyi(top?'masuk':'hadir');
+    if(!b.isConnected)return;
+    halKasir();$('tkh').innerHTML='<div class="ban ok"><b>Berhasil</b>'+E(s.nama)+' · '+(top?'+':'')+nf(n)+' coin<br>Sisa: '+nf(r.data)+' coin</div>';
+  }finally{SIBUK=false}
+}
+
+/* ---------- daftar barang (disimpan bersama; hanya admin yang mengubah) ---------- */
+async function halBarang(){
+  $('hT').textContent='Daftar barang';kepala(true);$('v').innerHTML='<div class="card" id="tkbr">Memuat…</div>';
+  var el=$('tkbr'),r=await ambilBarang();
+  if(!el.isConnected)return;
+  if(r.error){el.textContent=r.error.message;return}
+  var list=r.data,edit=null,boleh=admin();
+  el.innerHTML=(boleh?'<label style="margin-top:0">Nama barang</label><input id="bn" maxlength="30"><label>Harga (coin)</label><input id="bh" type="number" inputmode="numeric" min="1"><p><button id="bs" class="b" type="button">Simpan barang</button></p>':'<div class="mu">Daftar barang diatur oleh admin.</div>')
+    +list.map(function(x){return '<div class="tkb"><div><b>'+E(x.nama)+'</b><small>'+nf(x.harga)+' coin</small></div>'+(boleh?'<span><button type="button" class="sm" data-e="'+x.id+'">Edit</button> <button type="button" class="sm" data-x="'+x.id+'">Hapus</button></span>':'')+'</div>'}).join('');
+  var simpan=async function(baru){
+    var x=await rest('POST','/rest/v1/konten?on_conflict=kunci',{kunci:KB,nilai:baru,diubah:new Date().toISOString()},{Prefer:'resolution=merge-duplicates,return=minimal'});
+    if(x.error)return msgBox(x.error.message);halBarang();
+  };
+  if(boleh)$('bs').onclick=function(){
+    var nama=$('bn').value.trim().slice(0,30),h=Math.floor(+$('bh').value);
+    if(!nama||!(h>0))return msgBox('Isi nama dan harga.');
+    simpan(edit===null?list.concat([{id:Date.now(),nama:nama,harga:h}]):list.map(function(i){return i.id===edit?{id:i.id,nama:nama,harga:h}:i}));
+  };
+  el.onclick=function(e){
+    var b=e.target.closest('[data-e],[data-x]');if(!b)return;
+    var id=+(b.dataset.e||b.dataset.x),x=list.find(function(i){return i.id===id});
+    if(b.dataset.x){if(confirm('Hapus '+x.nama+'?'))simpan(list.filter(function(i){return i.id!==id}));return}
+    edit=id;$('bn').value=x.nama;$('bh').value=x.harga;$('bn').focus();
+  };
+}
+
+/* ---------- rekap & cetak: memakai layar rekap yang sama dengan toko ---------- */
+function halRekap(){
+  $('hT').textContent='Rekap penjualan';kepala(true);$('v').innerHTML='<div id="tk-root"></div>';
+  TokoUI.pasang($('tk-root'),{admin:false,token:null,nama:'Kasir Pondok',judulWa:'Kasir Pondok',
+    rpc:async function(n,a){
+      var r=await riwayatData(a.p_dari,a.p_sampai);if(r.error)return{data:null,error:{message:pesan(r.error)}};
+      return{data:r.data.filter(function(x){return x.tipe!=='topup'}).map(function(x){return{id:x.id,santri:x.santri,jumlah:x.jumlah,ket:x.ket,waktu:x.waktu,toko:''}}),error:null};
+    },
+    wa:function(t){window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank')}});
+}
+
+document.body.insertAdjacentHTML('beforeend','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><filter id="goo"><feGaussianBlur in="SourceGraphic" stdDeviation="7"/><feColorMatrix values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 20 -9"/></filter></defs></svg>');
+window.viewKasir=halKasir;
+var tabAsli=window.tab;
+window.tab=function(t){if(t!=='kasir'&&t!=='absen')kepala(false);if(t==='absen')kepala(false);return tabAsli(t)};
 })();
 </script>
 <script id="toko-app">
