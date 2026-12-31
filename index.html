@@ -2156,5 +2156,17 @@ o.observe(document.body,{attributes:true,attributeFilter:['class']});
 samakan();
 })();
 </script>
+<script id="kasir-sama-scanner-js">
+/* Kasir QR memakai layar kasir scanner.html yang sama (PIN, anti potong dobel, petugas, notifikasi wali) */
+(function(){
+var sudah=false;
+window.bukaKasir=function(){scanFrame("kasir")};
+R.kasir=async function(){
+  if(!sudah){sudah=true;setTimeout(bukaKasir,50)}
+  return '<div class="card"><h3>Kasir QR</h3><div class="mu">Scan, barang, riwayat, rekap, dan PIN santri.</div><p><button type="button" onclick="bukaKasir()">Buka Kasir QR</button></p></div>';
+};
+setInterval(function(){if(!U||U.tab!=="kasir"||!U.me){sudah=false;var o=$("aq-ov");if(o&&o.querySelector('iframe[src*="embed=kasir"]'))o.remove()}},400);
+})();
+</script>
 </body>
 </html>
